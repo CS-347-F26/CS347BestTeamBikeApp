@@ -22,10 +22,15 @@ from .models import (
     RouteFeedback,
     RouteWaypoint,
     User,
+    VapidKeyPair,
     Waypoint,
 )
 from .log_formatters import JSONFormatter
-from .push import send_explore_reminders, send_ride_feedback_reminders
+from .push import (
+    get_vapid_keys,
+    send_explore_reminders,
+    send_ride_feedback_reminders,
+)
 from .route_import import RouteImportError, parse_route_file
 from django.core.files.uploadedfile import SimpleUploadedFile
 
@@ -1879,13 +1884,25 @@ class PushNotificationTests(TestCase):
             )
         self.assertEqual(list(PushSubscription.objects.all()), [theirs])
 
-    def test_profile_shows_toggle_only_with_keys(self):
+    def test_profile_toggle_uses_settings_key(self):
         self.client.login(username="rider", password="test-pass-123")
-        self.assertContains(self.client.get(reverse("profile")), 'id="push-toggle"')
-        with override_settings(VAPID_PUBLIC_KEY="", VAPID_PRIVATE_KEY=""):
-            self.assertNotContains(
-                self.client.get(reverse("profile")), 'id="push-toggle"'
-            )
+        response = self.client.get(reverse("profile"))
+        self.assertContains(response, 'data-vapid-public-key="test-public"')
+        self.assertFalse(VapidKeyPair.objects.exists())
+
+    # --- Keys made automatically -----------------------------------------
+
+    @override_settings(VAPID_PUBLIC_KEY="", VAPID_PRIVATE_KEY="")
+    def test_keys_are_generated_once_and_reused(self):
+        first = get_vapid_keys()
+        self.assertEqual(get_vapid_keys(), first)
+        self.assertEqual(VapidKeyPair.objects.count(), 1)
+        # Raw P-256 keys: 65-byte public point, 32-byte private number.
+        self.assertEqual((len(first[0]), len(first[1])), (87, 43))
+
+        self.client.login(username="rider", password="test-pass-123")
+        response = self.client.get(reverse("profile"))
+        self.assertContains(response, f'data-vapid-public-key="{first[0]}"')
 
     # --- Ride feedback reminder ------------------------------------------
 
@@ -1987,11 +2004,15 @@ class PushNotificationTests(TestCase):
 
     # --- Management commands ---------------------------------------------
 
-    @override_settings(VAPID_PUBLIC_KEY="", VAPID_PRIVATE_KEY="")
-    def test_command_does_nothing_without_keys(self):
+    def test_command_reports_unless_quiet(self):
         out = StringIO()
         call_command("send_push_reminders", stdout=out)
-        self.assertIn("Push is off", out.getvalue())
+        self.assertIn("Sent 0 ride feedback reminder(s)", out.getvalue())
+
+        # The Docker loop runs it with --verbosity 0: silent when idle.
+        out = StringIO()
+        call_command("send_push_reminders", verbosity=0, stdout=out)
+        self.assertEqual(out.getvalue(), "")
 
     def test_generate_vapid_keys_prints_usable_pair(self):
         out = StringIO()

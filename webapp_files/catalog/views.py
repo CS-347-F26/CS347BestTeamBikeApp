@@ -28,7 +28,7 @@ from .models import (
     RouteWaypoint,
     User,
 )
-from .push import push_enabled
+from .push import get_vapid_keys
 from .forms import (
     ProfileForm,
     RouteFeedbackForm,
@@ -487,9 +487,8 @@ def profile(request):
                 :3
             ],  # newest first (RouteFeedback.Meta.ordering)
             "feedback_count": feedback.count(),
-            # Empty when this deployment has no VAPID keys; the template
-            # then hides the notifications card.
-            "vapid_public_key": settings.VAPID_PUBLIC_KEY if push_enabled() else "",
+            # push.js subscribes the browser with this key.
+            "vapid_public_key": get_vapid_keys()[0],
         },
     )
 

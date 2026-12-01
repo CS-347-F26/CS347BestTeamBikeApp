@@ -314,6 +314,20 @@ class PushSubscription(models.Model):
         return f"Push subscription for {self.user}"
 
 
+class VapidKeyPair(models.Model):
+    """This deployment's push key pair, made automatically the first time
+    it's needed (see catalog/push.py get_vapid_keys). There is only ever one
+    row (pk=1). Keys in settings (VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY in
+    .env) take priority over this row when both are set."""
+
+    public_key = models.CharField(max_length=100)
+    private_key = models.CharField(max_length=100)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"VAPID key pair from {self.created_at:%Y-%m-%d}"
+
+
 class AuditEvent(models.Model):
     class Action(models.TextChoices):
         CREATE = "create", "Create"

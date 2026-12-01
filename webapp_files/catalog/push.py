@@ -12,22 +12,29 @@ How it fits together:
      unless they already left feedback on that route.
    - Not opening the app for INACTIVITY_REMINDER_DAYS: "Get out and
      explore <ROUTE_AREA_NAME>!", at most once per that many days.
-3. Nothing runs on its own inside the web server, so the
-   `send_push_reminders` management command sends whatever is due. On the
-   VM, cron runs it every few minutes (see the command's docstring).
-4. The service worker (static/catalog/js/service-worker.js) shows the
+3. The `send_push_reminders` management command sends whatever is due.
+   The Docker container runs it every 5 minutes next to gunicorn (see the
+   Dockerfile's CMD), so a deployment needs no cron job.
+4. The VAPID key pair (it identifies this server to the push services) is
+   made automatically the first time it's needed and kept in the database
+   (VapidKeyPair). Keys in .env override it. No manual setup is needed.
+5. The service worker (static/catalog/js/service-worker.js) shows the
    notification even if the app is closed, and opens the page when tapped.
 """
 
+import base64
 import json
 import logging
 from datetime import timedelta
+
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import ec
 
 from django.conf import settings
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import PushSubscription, Ride, User
+from .models import PushSubscription, Ride, User, VapidKeyPair
 
 logger = logging.getLogger("catalog.push")
 
@@ -40,9 +47,42 @@ STALE_RIDE_AGE = timedelta(hours=12)
 PUSH_TTL_SECONDS = 6 * 60 * 60
 
 
-def push_enabled():
-    """True when this deployment has VAPID keys in its .env."""
-    return bool(settings.VAPID_PUBLIC_KEY and settings.VAPID_PRIVATE_KEY)
+def _b64url(data):
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+
+def generate_vapid_keys():
+    """Make a new (public_key, private_key) pair as base64url text.
+
+    Web Push uses the P-256 elliptic curve. The private key is the raw
+    32-byte number and the public key is the uncompressed curve point: the
+    format browsers and pywebpush accept."""
+    private_key = ec.generate_private_key(ec.SECP256R1())
+    private_raw = private_key.private_numbers().private_value.to_bytes(32, "big")
+    public_raw = private_key.public_key().public_bytes(
+        serialization.Encoding.X962,
+        serialization.PublicFormat.UncompressedPoint,
+    )
+    return _b64url(public_raw), _b64url(private_raw)
+
+
+def get_vapid_keys():
+    """This deployment's (public_key, private_key).
+
+    Keys set in .env win. Otherwise the pair stored in the database is used,
+    and made on the spot the first time. Keep that row: if it's deleted, a
+    new pair is made and every rider has to turn notifications on again."""
+    if settings.VAPID_PUBLIC_KEY and settings.VAPID_PRIVATE_KEY:
+        return settings.VAPID_PUBLIC_KEY, settings.VAPID_PRIVATE_KEY
+    pair = VapidKeyPair.objects.filter(pk=1).first()
+    if pair is None:
+        public_key, private_key = generate_vapid_keys()
+        # get_or_create: if two processes race here, both end up with the
+        # same row.
+        pair, _ = VapidKeyPair.objects.get_or_create(
+            pk=1, defaults={"public_key": public_key, "private_key": private_key}
+        )
+    return pair.public_key, pair.private_key
 
 
 def send_to_user(user, title, body, url, tag):
@@ -56,13 +96,14 @@ def send_to_user(user, title, body, url, tag):
     from pywebpush import WebPushException, webpush
 
     payload = json.dumps({"title": title, "body": body, "url": url, "tag": tag})
+    private_key = get_vapid_keys()[1]
     sent = 0
     for subscription in user.push_subscriptions.all():
         try:
             webpush(
                 subscription_info=subscription.as_subscription_info(),
                 data=payload,
-                vapid_private_key=settings.VAPID_PRIVATE_KEY,
+                vapid_private_key=private_key,
                 # A fresh dict each time: webpush() writes into it.
                 vapid_claims={"sub": settings.VAPID_SUBJECT},
                 ttl=PUSH_TTL_SECONDS,
