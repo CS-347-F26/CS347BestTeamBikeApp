@@ -1450,6 +1450,11 @@ class RouteImportTests(TestCase):
         route = self.new_routes().get()
         self.assertEqual((route.name, route.color), ("My Commute", "purple"))
 
+    def test_form_name_and_color_override_file_values(self):
+        self.upload(self.GEOJSON_IO, name="My Commute", color="purple")
+        route = self.new_routes().get()
+        self.assertEqual((route.name, route.color), ("My Commute", "purple"))
+
     def test_import_team_format_links_subroute(self):
         response = self.upload(self.TEAM_FORMAT)
         self.assertRedirects(response, reverse("route-list"))
