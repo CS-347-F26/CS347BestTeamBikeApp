@@ -70,7 +70,11 @@ def index(request):
 
 def help_page(request):
     """Show in-app guidance for exploring Bike Transit."""
-    return render(request, "help.html")
+    return render(
+        request,
+        "help.html",
+        {"area_name": settings.ROUTE_AREA_NAME},
+    )
 
 
 # --- Routes ---------------------------------------------------------------
@@ -174,7 +178,7 @@ def route_export(request, pk):
     response = JsonResponse(
         route_to_geojson(route), content_type="application/geo+json"
     )
-    filename = f"{slugify(route.name) or 'route'}.geojson"
+    filename = f"{slugify(route.name) or 'route'}.json"
     # "attachment" makes the browser save the file instead of showing it.
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
     return response
