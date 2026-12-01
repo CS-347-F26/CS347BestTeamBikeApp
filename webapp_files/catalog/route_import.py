@@ -99,9 +99,10 @@ def parse_route_file(
         if bounds is not None:
             _check_in_area(points, bounds, area_name, where)
 
-        color = override_color or _first_text(
-            feature.get("color"), properties.get("color")
-        ).lower()
+        color = (
+            override_color
+            or _first_text(feature.get("color"), properties.get("color")).lower()
+        )
         if not color:
             # geojson.io's style editor saves a hex "stroke"; we only know
             # named colors, so a hex value falls back to the form's choice.
@@ -118,9 +119,7 @@ def parse_route_file(
                 f"support. Use one of: {', '.join(SUPPORTED_COLORS)}."
             )
 
-        name = override_name or _first_text(
-            feature.get("name"), properties.get("name")
-        )
+        name = override_name or _first_text(feature.get("name"), properties.get("name"))
         if not name and geometry_type in {"MainRoute", "SubRoute"}:
             # In waypoints.json some features keep their name in "type".
             name = _first_text(feature.get("type"))
