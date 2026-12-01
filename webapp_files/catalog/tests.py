@@ -1,6 +1,11 @@
 import json
+from datetime import timedelta
+from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
+
+from django.core.management import call_command
+from django.utils import timezone
 
 from django.db import IntegrityError
 from django.db.utils import DatabaseError
@@ -11,6 +16,8 @@ from django.urls import reverse
 from .models import (
     AuditEvent,
     Location,
+    PushSubscription,
+    Ride,
     Route,
     RouteFeedback,
     RouteWaypoint,
@@ -18,6 +25,7 @@ from .models import (
     Waypoint,
 )
 from .log_formatters import JSONFormatter
+from .push import send_explore_reminders, send_ride_feedback_reminders
 from .route_import import RouteImportError, parse_route_file
 from django.core.files.uploadedfile import SimpleUploadedFile
 
@@ -80,6 +88,7 @@ class UrlRoutingTests(TestCase):
                 (r,),
             ): f"/routes/{r}/feedback/thanks/",
             ("post-ride-feedback-prompt", (r,)): f"/routes/{r}/complete/",
+            ("route-rides", (r,)): f"/routes/{r}/rides/",
             ("location-list", ()): "/locations/",
             ("location-detail", (loc,)): f"/locations/{loc}/",
             ("map", ()): "/map/",
@@ -88,6 +97,7 @@ class UrlRoutingTests(TestCase):
             ("profile-feedback-list", ()): "/profile/feedback/",
             ("profile-feedback-edit", (7,)): "/profile/feedback/7/edit/",
             ("profile-feedback-delete", (7,)): "/profile/feedback/7/delete/",
+            ("push-subscriptions", ()): "/profile/push-subscriptions/",
             ("login", ()): "/accounts/login/",
         }
         for (name, args), path in expected.items():
@@ -1736,3 +1746,259 @@ class RouteImportTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertContains(response, "auth-field-error")
                 self.assertFalse(self.new_routes().exists())
+
+
+PUSH_KEYS = {"VAPID_PUBLIC_KEY": "test-public", "VAPID_PRIVATE_KEY": "test-private"}
+
+
+class FakePushError(Exception):
+    """Stands in for pywebpush.WebPushException with a response status."""
+
+    def __init__(self, status):
+        super().__init__(f"push failed with {status}")
+        self.response = type("Response", (), {"status_code": status})()
+
+
+@override_settings(
+    **PUSH_KEYS, RIDE_FEEDBACK_REMINDER_MINUTES=10, INACTIVITY_REMINDER_DAYS=7
+)
+class PushNotificationTests(TestCase):
+    """Claim S80: push subscriptions, End route rides, and the reminders
+    send_push_reminders sends. pywebpush.webpush is mocked, so nothing
+    leaves the machine."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.rider = User.objects.create_user(username="rider", password="test-pass-123")
+        cls.other = User.objects.create_user(username="other", password="test-pass-123")
+        cls.route = Route.objects.create(name="Red Line", color="red")
+        cls.private_route = Route.objects.create(
+            name="Other's Loop", color="blue", is_official=False, created_by=cls.other
+        )
+        cls.subscription_json = {
+            "endpoint": "https://push.example.com/send/abc123",
+            "keys": {"p256dh": "BPublicKeyText", "auth": "authSecret"},
+        }
+
+    def subscribe(self, user=None):
+        return PushSubscription.objects.create(
+            user=user or self.rider,
+            endpoint=f"https://push.example.com/send/{(user or self.rider).pk}",
+            p256dh="BPublicKeyText",
+            auth="authSecret",
+        )
+
+    def post_json(self, url, data, method="post"):
+        return getattr(self.client, method)(
+            url, data=json.dumps(data), content_type="application/json"
+        )
+
+    # --- End route -> Ride ------------------------------------------------
+
+    def test_end_route_records_ride_and_previous_route(self):
+        self.client.login(username="rider", password="test-pass-123")
+        response = self.client.post(reverse("route-rides", args=[self.route.pk]))
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(Ride.objects.get().route, self.route)
+        self.assertIn(self.route, self.rider.prev_routes.all())
+
+    def test_end_route_needs_login(self):
+        response = self.client.post(reverse("route-rides", args=[self.route.pk]))
+        self.assertEqual(response.status_code, 401)
+        self.assertFalse(Ride.objects.exists())
+
+    def test_end_route_missing_or_private_route_is_404(self):
+        self.client.login(username="rider", password="test-pass-123")
+        for pk in (9999, self.private_route.pk):
+            with self.subTest(pk=pk):
+                response = self.client.post(reverse("route-rides", args=[pk]))
+                self.assertEqual(response.status_code, 404)
+
+    def test_end_route_is_post_only(self):
+        self.client.login(username="rider", password="test-pass-123")
+        response = self.client.get(reverse("route-rides", args=[self.route.pk]))
+        self.assertEqual(response.status_code, 405)
+
+    def test_map_has_ride_hook_only_when_logged_in(self):
+        self.assertNotContains(self.client.get(reverse("map")), 'id="ride-end"')
+        self.client.login(username="rider", password="test-pass-123")
+        self.assertContains(self.client.get(reverse("map")), 'id="ride-end"')
+
+    # --- Subscribing ------------------------------------------------------
+
+    def test_subscribe_saves_subscription(self):
+        self.client.login(username="rider", password="test-pass-123")
+        response = self.post_json(reverse("push-subscriptions"), self.subscription_json)
+        self.assertEqual(response.status_code, 201)
+        saved = PushSubscription.objects.get()
+        self.assertEqual(saved.user, self.rider)
+        self.assertEqual(saved.auth, "authSecret")
+
+    def test_same_browser_moves_to_new_account(self):
+        PushSubscription.objects.create(
+            user=self.other,
+            endpoint=self.subscription_json["endpoint"],
+            p256dh="old",
+            auth="old",
+        )
+        self.client.login(username="rider", password="test-pass-123")
+        self.post_json(reverse("push-subscriptions"), self.subscription_json)
+        self.assertEqual(PushSubscription.objects.get().user, self.rider)
+
+    def test_subscribe_needs_login(self):
+        response = self.post_json(reverse("push-subscriptions"), self.subscription_json)
+        self.assertEqual(response.status_code, 401)
+
+    def test_bad_subscriptions_are_rejected(self):
+        self.client.login(username="rider", password="test-pass-123")
+        bad = [
+            {},
+            {
+                "endpoint": "http://push.example.com/x",
+                "keys": {"p256dh": "a", "auth": "b"},
+            },
+            {"endpoint": "https://push.example.com/x"},
+            {
+                "endpoint": "https://push.example.com/x",
+                "keys": {"p256dh": 1, "auth": "b"},
+            },
+        ]
+        for data in bad:
+            with self.subTest(data=data):
+                response = self.post_json(reverse("push-subscriptions"), data)
+                self.assertEqual(response.status_code, 400)
+        self.assertFalse(PushSubscription.objects.exists())
+
+    def test_unsubscribe_deletes_only_own_subscription(self):
+        mine = self.subscribe()
+        theirs = self.subscribe(self.other)
+        self.client.login(username="rider", password="test-pass-123")
+        for sub in (mine, theirs):
+            self.post_json(
+                reverse("push-subscriptions"), {"endpoint": sub.endpoint}, "delete"
+            )
+        self.assertEqual(list(PushSubscription.objects.all()), [theirs])
+
+    def test_profile_shows_toggle_only_with_keys(self):
+        self.client.login(username="rider", password="test-pass-123")
+        self.assertContains(self.client.get(reverse("profile")), 'id="push-toggle"')
+        with override_settings(VAPID_PUBLIC_KEY="", VAPID_PRIVATE_KEY=""):
+            self.assertNotContains(
+                self.client.get(reverse("profile")), 'id="push-toggle"'
+            )
+
+    # --- Ride feedback reminder ------------------------------------------
+
+    @patch("pywebpush.webpush")
+    def test_ride_reminder_waits_then_sends_once(self, webpush):
+        self.subscribe()
+        ride = Ride.objects.create(user=self.rider, route=self.route)
+
+        self.assertEqual(
+            send_ride_feedback_reminders(now=ride.ended_at + timedelta(minutes=9)), 0
+        )
+        webpush.assert_not_called()
+
+        later = ride.ended_at + timedelta(minutes=11)
+        self.assertEqual(send_ride_feedback_reminders(now=later), 1)
+        payload = json.loads(webpush.call_args.kwargs["data"])
+        self.assertEqual(payload["title"], "How was the Red Line?")
+        self.assertEqual(
+            payload["url"], reverse("post-ride-feedback-prompt", args=[self.route.pk])
+        )
+
+        self.assertEqual(send_ride_feedback_reminders(now=later), 0)
+        self.assertEqual(webpush.call_count, 1)
+
+    @patch("pywebpush.webpush")
+    def test_no_ride_reminder_after_feedback(self, webpush):
+        self.subscribe()
+        ride = Ride.objects.create(user=self.rider, route=self.route)
+        RouteFeedback.objects.create(
+            user=self.rider, route=self.route, comfort_rating=4
+        )
+        send_ride_feedback_reminders(now=ride.ended_at + timedelta(minutes=11))
+        webpush.assert_not_called()
+        ride.refresh_from_db()
+        self.assertIsNotNone(ride.reminder_handled_at)
+
+    @patch("pywebpush.webpush")
+    def test_stale_rides_are_skipped(self, webpush):
+        self.subscribe()
+        ride = Ride.objects.create(user=self.rider, route=self.route)
+        send_ride_feedback_reminders(now=ride.ended_at + timedelta(days=1))
+        webpush.assert_not_called()
+
+    @patch("pywebpush.webpush")
+    def test_several_rides_send_one_reminder(self, webpush):
+        self.subscribe()
+        first = Ride.objects.create(user=self.rider, route=self.route)
+        Ride.objects.create(user=self.rider, route=self.route)
+        send_ride_feedback_reminders(now=first.ended_at + timedelta(minutes=11))
+        self.assertEqual(webpush.call_count, 1)
+        self.assertFalse(Ride.objects.filter(reminder_handled_at__isnull=True).exists())
+
+    @patch("pywebpush.WebPushException", FakePushError)
+    @patch("pywebpush.webpush", side_effect=FakePushError(410))
+    def test_expired_subscription_is_deleted(self, webpush):
+        self.subscribe()
+        ride = Ride.objects.create(user=self.rider, route=self.route)
+        send_ride_feedback_reminders(now=ride.ended_at + timedelta(minutes=11))
+        self.assertFalse(PushSubscription.objects.exists())
+
+    # --- "Go explore" reminder -------------------------------------------
+
+    def set_last_active(self, user, when):
+        User.objects.filter(pk=user.pk).update(last_active=when)
+
+    @patch("pywebpush.webpush")
+    @override_settings(ROUTE_AREA_NAME="Testville")
+    def test_explore_reminder_after_a_week_away(self, webpush):
+        self.subscribe()
+        now = timezone.now()
+        self.set_last_active(self.rider, now - timedelta(days=8))
+
+        self.assertEqual(send_explore_reminders(now=now), 1)
+        payload = json.loads(webpush.call_args.kwargs["data"])
+        self.assertIn("explore Testville", payload["body"])
+        self.assertEqual(payload["url"], reverse("map"))
+
+        # Not again until another week has passed.
+        self.assertEqual(send_explore_reminders(now=now + timedelta(days=3)), 0)
+        self.assertEqual(send_explore_reminders(now=now + timedelta(days=8)), 1)
+
+    @patch("pywebpush.webpush")
+    def test_no_explore_reminder_for_active_or_unsubscribed_riders(self, webpush):
+        self.subscribe()
+        now = timezone.now()
+        self.set_last_active(self.rider, now - timedelta(days=2))
+        self.set_last_active(self.other, now - timedelta(days=30))  # no subscription
+        self.assertEqual(send_explore_reminders(now=now), 0)
+        webpush.assert_not_called()
+
+    def test_visiting_a_page_updates_last_active(self):
+        self.client.login(username="rider", password="test-pass-123")
+        self.client.get(reverse("route-list"))
+        self.rider.refresh_from_db()
+        self.assertIsNotNone(self.rider.last_active)
+        self.assertFalse(
+            AuditEvent.objects.filter(changes__has_key="last_active").exists()
+        )
+
+    # --- Management commands ---------------------------------------------
+
+    @override_settings(VAPID_PUBLIC_KEY="", VAPID_PRIVATE_KEY="")
+    def test_command_does_nothing_without_keys(self):
+        out = StringIO()
+        call_command("send_push_reminders", stdout=out)
+        self.assertIn("Push is off", out.getvalue())
+
+    def test_generate_vapid_keys_prints_usable_pair(self):
+        out = StringIO()
+        call_command("generate_vapid_keys", stdout=out)
+        lines = dict(
+            line.split("=", 1) for line in out.getvalue().splitlines() if "=" in line
+        )
+        # Raw P-256 keys: 65-byte public point, 32-byte private number.
+        self.assertEqual(len(lines["VAPID_PUBLIC_KEY"]), 87)
+        self.assertEqual(len(lines["VAPID_PRIVATE_KEY"]), 43)

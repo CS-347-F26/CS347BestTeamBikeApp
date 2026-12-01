@@ -29,6 +29,12 @@ class User(AbstractUser):
     location_sharing_enabled = models.BooleanField(default=False)
     location_permission_asked = models.BooleanField(default=False)
 
+    # Push reminders (claim S80, see catalog/push.py). last_active is updated
+    # by LastActiveMiddleware when a logged-in rider opens any page; Django's
+    # last_login doesn't work for this because riders stay logged in.
+    last_active = models.DateTimeField(null=True, blank=True)
+    last_explore_reminder_at = models.DateTimeField(null=True, blank=True)
+
     def __str__(self):
         """String for representing the User object (in Admin site etc.)."""
         return self.username
@@ -257,6 +263,55 @@ class RouteFeedback(models.Model):
 
     def __str__(self):
         return f"{self.route} feedback by {self.user}"
+
+
+class Ride(models.Model):
+    """A ride a rider finished by tapping "End route" on the map.
+
+    Ten minutes later (RIDE_FEEDBACK_REMINDER_MINUTES) the send_push_reminders
+    command sends a "how was it?" push. reminder_handled_at is set once that
+    reminder was sent or skipped, so each ride gets at most one."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="rides"
+    )
+    route = models.ForeignKey(Route, on_delete=models.CASCADE, related_name="rides")
+    ended_at = models.DateTimeField(auto_now_add=True)
+    reminder_handled_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-ended_at"]
+
+    def __str__(self):
+        return f"{self.user} rode {self.route}"
+
+
+class PushSubscription(models.Model):
+    """One browser/device a rider turned notifications on for.
+
+    The browser hands us the endpoint (a URL at Google, Mozilla or Apple's
+    push service) and two keys used to encrypt the message. A rider can have
+    several, e.g. a phone and a laptop."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="push_subscriptions",
+    )
+    endpoint = models.URLField(max_length=1000, unique=True)
+    p256dh = models.CharField(max_length=200)
+    auth = models.CharField(max_length=100)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def as_subscription_info(self):
+        """The dict shape pywebpush expects."""
+        return {
+            "endpoint": self.endpoint,
+            "keys": {"p256dh": self.p256dh, "auth": self.auth},
+        }
+
+    def __str__(self):
+        return f"Push subscription for {self.user}"
 
 
 class AuditEvent(models.Model):

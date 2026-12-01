@@ -196,6 +196,31 @@
   font-weight: 600;
 }
 
+/* --- Notifications card (push.js) -------------------------------------- */
+.pf-notify {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* The toggle is a <button>, so undo the browser's button look. */
+.pf-notify .pf-btn {
+  width: 100%;
+  border: 2px solid var(--color-primary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pf-notify .pf-btn[hidden] {
+  display: none;
+}
+
+.pf-notify .pf-btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
 /* --- Account buttons --------------------------------------------------- */
 .pf-actions {
   display: flex;

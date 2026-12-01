@@ -15,7 +15,8 @@ from .models import (
     Waypoint,
 )
 
-EXCLUDED_FIELDS = {"password", "last_login"}
+# Bookkeeping timestamps that change on their own aren't worth auditing.
+EXCLUDED_FIELDS = {"password", "last_login", "last_active", "last_explore_reminder_at"}
 AUDITED_MANY_TO_MANY = {
     User: ("prev_routes", "saved_routes", "marked_locations"),
     Route: ("marked_locations",),

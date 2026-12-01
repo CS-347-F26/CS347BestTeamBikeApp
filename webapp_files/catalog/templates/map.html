@@ -70,6 +70,10 @@
     </ul>
   </section>
 
+  {% if user.is_authenticated %}
+    {# push.js POSTs here when End route is tapped; it swaps 0 for the route id. #}
+    <div id="ride-end" data-url-template="{% url 'route-rides' 0 %}" hidden></div>
+  {% endif %}
   {{ map_data|json_script:"map-data" }}
   {{ location_sharing_enabled|json_script:"location-sharing-enabled" }}
   {{ is_logged_in|json_script:"is-logged-in" }}
@@ -305,6 +309,14 @@
     }
 
     function endNavigation() {
+      // Push notifications (push.js) listen for this to record the ride
+      // and send a feedback reminder later. Must run before the reset below.
+      if (activeNavigationRoute) {
+        document.dispatchEvent(new CustomEvent("bikeway:route-ended", {
+          detail: { routeId: activeNavigationRoute.id },
+        }));
+      }
+
       activeNavigationRoute = null;
       currentSnappedLocation = null;
       lastNearestRoute = null;
