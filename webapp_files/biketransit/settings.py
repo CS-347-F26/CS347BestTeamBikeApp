@@ -61,6 +61,21 @@ ROUTE_AREA_BOUNDS = tuple(
 )
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
+# Push notifications (claim S80, see catalog/push.py). The VAPID key pair
+# identifies this server to the browsers' push services. Leave these unset
+# and the app makes its own pair and keeps it in the database; set both
+# (from `manage.py generate_vapid_keys`) only to choose the keys yourself.
+# VAPID_SUBJECT is a contact address (mailto: or https:) the push services
+# can use if this server misbehaves; set a real one in production.
+VAPID_PUBLIC_KEY = env("VAPID_PUBLIC_KEY", default="")
+VAPID_PRIVATE_KEY = env("VAPID_PRIVATE_KEY", default="")
+VAPID_SUBJECT = env("VAPID_SUBJECT", default="mailto:admin@example.com")
+# Minutes after a rider taps "End route" before the feedback reminder goes out.
+RIDE_FEEDBACK_REMINDER_MINUTES = env.int("RIDE_FEEDBACK_REMINDER_MINUTES", default=10)
+# Days without opening the app before the "go explore" reminder; it repeats
+# at most once per this many days.
+INACTIVITY_REMINDER_DAYS = env.int("INACTIVITY_REMINDER_DAYS", default=7)
+
 
 # Application definition
 
@@ -85,6 +100,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "catalog.audit.AuditActorMiddleware",
+    "catalog.push.LastActiveMiddleware",
     "catalog.request_logging.RequestLoggingMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",

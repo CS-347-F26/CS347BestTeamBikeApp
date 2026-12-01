@@ -1,3 +1,4 @@
+import json
 import logging
 from math import isfinite
 
@@ -11,11 +12,23 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.views import generic
 from django.contrib import messages
 from django.db import transaction
-from django.views.decorators.http import require_GET
+from django.core.exceptions import ValidationError
+from django.core.validators import URLValidator
+from django.utils import timezone
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 from django.http import HttpResponse
 from pathlib import Path
 
-from .models import User, Route, RouteWaypoint, Location, RouteFeedback
+from .models import (
+    Location,
+    PushSubscription,
+    Ride,
+    Route,
+    RouteFeedback,
+    RouteWaypoint,
+    User,
+)
+from .push import get_vapid_keys
 from .forms import (
     ProfileForm,
     RouteFeedbackForm,
@@ -474,6 +487,8 @@ def profile(request):
                 :3
             ],  # newest first (RouteFeedback.Meta.ordering)
             "feedback_count": feedback.count(),
+            # push.js subscribes the browser with this key.
+            "vapid_public_key": get_vapid_keys()[0],
         },
     )
 
@@ -603,3 +618,65 @@ def service_worker(request):
         content_type="application/javascript",
         headers={"Service-Worker-Allowed": "/"},
     )
+
+
+# --- Push notifications (claim S80, see catalog/push.py) -------------------
+# Both endpoints are called from JavaScript, so a logged-out visitor gets a
+# 401 JSON response instead of being redirected to the login page.
+
+_push_endpoint_validator = URLValidator(schemes=["https"])
+
+
+@require_POST
+def route_ride_create(request, pk):
+    """Record that the rider finished this route (the map's "End route"
+    button). send_push_reminders asks for feedback a few minutes later."""
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "Log in to record rides."}, status=401)
+    route = get_object_or_404(Route.objects.visible_to(request.user), pk=pk)
+    ride = Ride.objects.create(user=request.user, route=route)
+    # Fills in the "Previous rides" card on the profile.
+    request.user.prev_routes.add(route)
+    return JsonResponse({"id": ride.pk}, status=201)
+
+
+@require_http_methods(["POST", "DELETE"])
+def push_subscriptions(request):
+    """POST: save this browser's push subscription for the rider.
+    DELETE: forget it (the rider turned notifications off).
+
+    The body is the JSON from the browser's PushSubscription.toJSON():
+    {"endpoint": "https://...", "keys": {"p256dh": "...", "auth": "..."}}."""
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "Log in to turn on notifications."}, status=401)
+    try:
+        data = json.loads(request.body)
+        endpoint = data["endpoint"]
+        _push_endpoint_validator(endpoint)
+        if len(endpoint) > 1000:
+            raise ValidationError("Endpoint too long.")
+    except (ValueError, KeyError, TypeError, ValidationError):
+        return JsonResponse({"error": "Not a valid push subscription."}, status=400)
+
+    if request.method == "DELETE":
+        PushSubscription.objects.filter(user=request.user, endpoint=endpoint).delete()
+        return HttpResponse(status=204)
+
+    try:
+        p256dh = data["keys"]["p256dh"]
+        auth = data["keys"]["auth"]
+        if not (isinstance(p256dh, str) and isinstance(auth, str)):
+            raise TypeError
+        if not (0 < len(p256dh) <= 200 and 0 < len(auth) <= 100):
+            raise ValueError
+    except (KeyError, TypeError, ValueError):
+        return JsonResponse({"error": "Not a valid push subscription."}, status=400)
+
+    # One browser has one endpoint; if another account used this browser
+    # before, it now belongs to whoever is logged in.
+    PushSubscription.objects.update_or_create(
+        endpoint=endpoint,
+        defaults={"user": request.user, "p256dh": p256dh, "auth": auth},
+    )
+    User.objects.filter(pk=request.user.pk).update(last_active=timezone.now())
+    return JsonResponse({"ok": True}, status=201)

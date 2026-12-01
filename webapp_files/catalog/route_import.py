@@ -5,7 +5,8 @@ Two file shapes are accepted:
 1. Standard GeoJSON, as saved by geojson.io (Save -> GeoJSON): a
    FeatureCollection (or a single Feature / bare geometry) whose lines are
    LineString or MultiLineString. The route's name and color come from the
-   feature's `properties.name` and `properties.color`.
+   feature's `properties.name` and `properties.color`, unless the import
+   form explicitly overrides them.
 
 2. The team's own format, used by waypoints.json: a list of
    {"type": "PredefinedRoute", "features": [...]} groups (or one group).
@@ -62,16 +63,25 @@ class ParseResult:
 
 
 def parse_route_file(
-    data, default_name="", default_color="", bounds=None, area_name="the map area"
+    data,
+    default_name="",
+    default_color="",
+    bounds=None,
+    area_name="the map area",
+    override_name="",
+    override_color="",
 ):
     """Read already-decoded JSON `data` and return a ParseResult.
 
-    `default_name` / `default_color` (from the upload form) fill in routes
-    whose file doesn't give a name or a supported color. When `bounds`
-    (west, south, east, north) is given, every point must lie inside it;
-    `area_name` names that box in the error message."""
+    `default_name` / `default_color` fill in routes whose file doesn't give a
+    name or supported color. `override_name` / `override_color`, when given,
+    take precedence over values in the file. When `bounds` (west, south, east,
+    north) is given, every point must lie inside it; `area_name` names that box
+    in the error message."""
     features = _collect_features(data)
     default_color = (default_color or "").strip().lower()
+    override_name = (override_name or "").strip()
+    override_color = (override_color or "").strip().lower()
 
     routes = []
     skipped = 0
@@ -89,7 +99,10 @@ def parse_route_file(
         if bounds is not None:
             _check_in_area(points, bounds, area_name, where)
 
-        color = _first_text(feature.get("color"), properties.get("color")).lower()
+        color = (
+            override_color
+            or _first_text(feature.get("color"), properties.get("color")).lower()
+        )
         if not color:
             # geojson.io's style editor saves a hex "stroke"; we only know
             # named colors, so a hex value falls back to the form's choice.
@@ -106,7 +119,7 @@ def parse_route_file(
                 f"support. Use one of: {', '.join(SUPPORTED_COLORS)}."
             )
 
-        name = _first_text(feature.get("name"), properties.get("name"))
+        name = override_name or _first_text(feature.get("name"), properties.get("name"))
         if not name and geometry_type in {"MainRoute", "SubRoute"}:
             # In waypoints.json some features keep their name in "type".
             name = _first_text(feature.get("type"))
@@ -129,11 +142,18 @@ def parse_route_file(
             "(not a point or shape) and save it as GeoJSON."
         )
 
-    # Give unnamed routes the form's name (numbered if there are several).
-    unnamed = [route for route in routes if not route.name]
-    base_name = (default_name or "").strip() or "Imported route"
-    for number, route in enumerate(unnamed, start=1):
-        route.name = base_name if len(unnamed) == 1 else f"{base_name} {number}"
+    if override_name:
+        # Keep distinct names when a single form name overrides several lines.
+        for number, route in enumerate(routes, start=1):
+            route.name = (
+                f"{override_name} {number}" if len(routes) > 1 else override_name
+            )
+    else:
+        # Give unnamed routes the form's name (numbered if there are several).
+        unnamed = [route for route in routes if not route.name]
+        base_name = (default_name or "").strip() or "Imported route"
+        for number, route in enumerate(unnamed, start=1):
+            route.name = base_name if len(unnamed) == 1 else f"{base_name} {number}"
     for route in routes:
         route.name = route.name[: Route._meta.get_field("name").max_length]
 

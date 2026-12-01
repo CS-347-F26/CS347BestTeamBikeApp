@@ -125,7 +125,7 @@ class RouteImportForm(forms.Form):
         label="Route name",
         required=False,
         max_length=100,
-        help_text="Used when the file doesn't name the route.",
+        help_text="Overrides the name in the file when provided.",
         widget=forms.TextInput(attrs={"class": "form-control"}),
     )
     color = forms.ChoiceField(
@@ -133,7 +133,7 @@ class RouteImportForm(forms.Form):
         required=False,
         choices=[("", "Use the file's color")]
         + [(color, color.title()) for color in SUPPORTED_COLORS],
-        help_text="Used when the file doesn't give a color the app knows.",
+        help_text="Overrides the file's color when provided.",
         widget=forms.Select(attrs={"class": "form-select"}),
     )
 
@@ -167,8 +167,7 @@ class RouteImportForm(forms.Form):
             ]
 
     def clean(self):
-        """Parse the routes once all fields are in, since the name and color
-        fields fill in what the file leaves out."""
+        """Parse once all fields are available to apply overrides and defaults."""
         cleaned = super().clean()
         if "file" in cleaned:  # only when clean_file succeeded
             default_name = cleaned.get("name", "")
@@ -181,6 +180,8 @@ class RouteImportForm(forms.Form):
                     cleaned["file"],
                     default_name=default_name,
                     default_color=default_color,
+                    override_name=cleaned.get("name", ""),
+                    override_color=cleaned.get("color", ""),
                     # Only routes inside this city's area (see settings.py).
                     bounds=settings.ROUTE_AREA_BOUNDS,
                     area_name=settings.ROUTE_AREA_NAME,

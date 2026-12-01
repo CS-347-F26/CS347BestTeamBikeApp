@@ -116,6 +116,18 @@
       {% endwith %}
     </section>
 
+    {# --- Push notifications (S80); push.js fills in the state -------- #}
+    {% if vapid_public_key %}
+      <section class="pf-card pf-notify" aria-labelledby="pf-notify-title">
+        <h2 id="pf-notify-title" class="pf-title">Notifications</h2>
+        <p id="push-status" class="pf-empty" aria-live="polite">Checking this device&hellip;</p>
+        <button id="push-toggle" class="pf-btn pf-btn--primary" type="button"
+                aria-pressed="false" hidden
+                data-subscribe-url="{% url 'push-subscriptions' %}"
+                data-vapid-public-key="{{ vapid_public_key }}">Turn on notifications</button>
+      </section>
+    {% endif %}
+
     {# --- Account actions; delete sits apart on purpose --------------- #}
     <section class="pf-card pf-actions" aria-label="Account">
       <a class="pf-btn pf-btn--primary" href="{% url 'profile-edit' %}">Edit profile</a>

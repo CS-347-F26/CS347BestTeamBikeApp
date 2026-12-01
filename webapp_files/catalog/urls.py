@@ -60,6 +60,8 @@ urlpatterns += [
         views.post_ride_feedback_prompt,
         name="post-ride-feedback-prompt",
     ),
+    # POST only: the map's "End route" button records a finished ride here
+    path("routes/<int:pk>/rides/", views.route_ride_create, name="route-rides"),
 ]
 
 # Locations (stations / transfer points): list and detail
@@ -99,6 +101,12 @@ urlpatterns += [
         "profile/feedback/<int:pk>/delete/",
         views.profile_feedback_delete,
         name="profile-feedback-delete",
+    ),
+    # This browser's push subscription: POST to turn on, DELETE to turn off
+    path(
+        "profile/push-subscriptions/",
+        views.push_subscriptions,
+        name="push-subscriptions",
     ),
 ]
 
