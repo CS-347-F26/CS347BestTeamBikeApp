@@ -20,8 +20,14 @@
   <form class="ff-card" method="post" novalidate>
     {% csrf_token %}
 
+    {% if form.non_field_errors %}
+      <div class="ff-error ff-error--form" role="alert">
+        {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+      </div>
+    {% endif %}
+
     {# Comfort rating: real radio buttons, styled as five tappable squares. #}
-    <fieldset class="ff-rating"{% if form.comfort_rating.errors %} aria-describedby="rating-error"{% endif %}>
+    <fieldset class="ff-rating"{% if form.comfort_rating.errors %} aria-invalid="true" aria-describedby="rating-error"{% endif %}>
       <legend>{{ form.comfort_rating.label }}</legend>
       <div class="ff-rating-options">
         {% for radio in form.comfort_rating %}
@@ -42,9 +48,12 @@
     <div class="ff-field">
       <label for="{{ form.text.id_for_label }}">{{ form.text.label }}</label>
       {{ form.text }}
-      {% for error in form.text.errors %}
-        <div class="ff-error">{{ error }}</div>
-      {% endfor %}
+      <p id="text-help" class="ff-help">{{ form.text.help_text }}</p>
+      {% if form.text.errors %}
+        <div id="text-error" class="ff-error">
+          {% for error in form.text.errors %}<p>{{ error }}</p>{% endfor %}
+        </div>
+      {% endif %}
     </div>
 
     {% if feedback %}

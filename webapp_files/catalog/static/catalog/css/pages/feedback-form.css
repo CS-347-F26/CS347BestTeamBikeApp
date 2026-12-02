@@ -139,6 +139,26 @@ body.feedback-form-page {
   font-weight: 600;
 }
 
+.ff-error p {
+  margin: 0;
+}
+
+.ff-error--form {
+  margin: 0 0 1rem;
+}
+
+.ff-help {
+  margin: 0.4rem 0 0;
+  color: #4a4a4a;  /* dark grey on white: 8.9:1 */
+  font-size: 0.85rem;
+}
+
+/* Red outline on a comments box the server rejected. */
+.ff-field textarea[aria-invalid="true"] {
+  border-color: #8c1d18;
+  box-shadow: 0 0 0 1px #8c1d18;
+}
+
 /* --- Submit (also used for the popup's main button) ----------------------- */
 .ff-submit {
   display: flex;
