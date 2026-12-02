@@ -1,10 +1,11 @@
 import json
+import re
 
 from django import forms
 from django.conf import settings
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
-from .models import RouteFeedback, User
+from .models import FEEDBACK_TEXT_MAX_LENGTH, RouteFeedback, User
 from .route_import import SUPPORTED_COLORS, RouteImportError, parse_route_file
 
 
@@ -78,30 +79,95 @@ class RouteSearchForm(forms.Form):
     )
 
 
+# Patterns RouteFeedbackForm.clean_text() rejects in comments.
+#
+# HTML/script: an HTML tag ("<script", "</div", "<!--"), a javascript: or
+# data:text/... URI, or an inline event handler like onerror=. A lone "<" as
+# in "<3 cars" is fine. Django's template autoescaping already stops these
+# from running (XSS), so this is defence in depth that also tells the rider
+# why their comment was refused. See the OWASP Django Security Cheat Sheet.
+#
+# We don't look for SQL ("DROP TABLE", "' OR 1=1"): the ORM always sends
+# values as query parameters, so that text is harmless, and blocking words
+# like "drop" or "select" would reject real comments ("drop-off lane").
+HTML_OR_SCRIPT_RE = re.compile(
+    r"<[a-z!/?]"
+    r"|\bjavascript\s*:"
+    r"|\bvbscript\s*:"
+    r"|\bdata\s*:\s*[a-z]+/[a-z]"
+    r"|\bon(?:load|error|click|dblclick|mouse\w*|key\w*|focus|blur|submit|change|input)\s*=",
+    re.IGNORECASE,
+)
+# Links: http(s)://, www., or a bare domain such as spam.com.
+LINK_RE = re.compile(
+    r"https?://|\bwww\.|\b[a-z0-9-]+\.(?:com|net|org|edu|gov|io|co|us|info|biz|ly|me|app|dev|xyz|ru|cn)\b",
+    re.IGNORECASE,
+)
+
+
 class RouteFeedbackForm(forms.ModelForm):
     """A rider's feedback on one route: a 1-5 comfort rating (5 = most
-    comfortable) and optional comments. The view fills in user and route."""
+    comfortable) and optional comments. The view fills in user and route.
+
+    All checks run on the server (the template sets novalidate), since a
+    browser can send anything. The model's validators run as well."""
 
     comfort_rating = forms.TypedChoiceField(
         label="Comfort rating",
         choices=[(n, str(n)) for n in range(1, 6)],
         coerce=int,
         widget=forms.RadioSelect,
-        error_messages={"required": "Pick a comfort rating from 1 to 5."},
+        error_messages={
+            "required": "Pick a comfort rating from 1 to 5.",
+            # A tampered value such as 6 or "abc".
+            "invalid_choice": "Pick a comfort rating from 1 to 5.",
+        },
+    )
+    text = forms.CharField(
+        label="Comments",
+        required=False,
+        max_length=FEEDBACK_TEXT_MAX_LENGTH,
+        help_text=f"Up to {FEEDBACK_TEXT_MAX_LENGTH} characters. No links or HTML.",
+        widget=forms.Textarea(
+            attrs={
+                "rows": 5,
+                "placeholder": "What felt safe or unsafe? Busy roads, bike lanes, hills…",
+                "aria-describedby": "text-help",
+            }
+        ),
+        error_messages={
+            "max_length": (
+                f"Keep comments to {FEEDBACK_TEXT_MAX_LENGTH} characters or "
+                "fewer (yours has %(show_value)d)."
+            ),
+        },
     )
 
     class Meta:
         model = RouteFeedback
         fields = ["comfort_rating", "text"]
-        labels = {"text": "Comments"}
-        widgets = {
-            "text": forms.Textarea(
-                attrs={
-                    "rows": 5,
-                    "placeholder": "What felt safe or unsafe? Busy roads, bike lanes, hills…",
-                }
-            ),
-        }
+
+    def clean_text(self):
+        """Refuse comments with HTML/script or links (see the patterns above)."""
+        text = self.cleaned_data["text"]  # already stripped and length-checked
+        if HTML_OR_SCRIPT_RE.search(text):
+            raise forms.ValidationError(
+                "Comments can't include HTML or code.", code="contains_html"
+            )
+        if LINK_RE.search(text):
+            raise forms.ValidationError(
+                "Please don't include links in your comments.", code="contains_link"
+            )
+        return text
+
+    def full_clean(self):
+        """After validating, mark the comments box invalid and link it to its
+        error (id="text-error" in feedback_form.html) for screen readers."""
+        super().full_clean()
+        if "text" in self.errors:
+            attrs = self.fields["text"].widget.attrs
+            attrs["aria-invalid"] = "true"
+            attrs["aria-describedby"] = "text-error text-help"
 
 
 class RouteImportForm(forms.Form):

@@ -1049,6 +1049,123 @@ class FeedbackFormPageTests(TestCase):
         self.assertFalse(RouteFeedback.objects.exists())
 
 
+class FeedbackFormValidationTests(TestCase):
+    """Server-side validation on the feedback form (claim I50): every bad
+    input gets a clear message and nothing is saved."""
+
+    @classmethod
+    def setUpTestData(cls):
+        start = Location.objects.create(name="A", latitude=38.449, longitude=-78.869)
+        end = Location.objects.create(name="B", latitude=38.45, longitude=-78.87)
+        cls.route = Route.objects.create(
+            name="Red", color="Red", start_location=start, end_location=end
+        )
+        cls.user = User.objects.create_user(username="rider", password="test-pass-123")
+
+    def setUp(self):
+        self.url = reverse("feedback-form", args=[self.route.pk])
+        self.client.login(username="rider", password="test-pass-123")
+
+    def post(self, text, rating="3"):
+        return self.client.post(self.url, {"comfort_rating": rating, "text": text})
+
+    def assert_rejected(self, response, message):
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, message)
+        self.assertFalse(RouteFeedback.objects.exists())
+
+    def test_bad_ratings_get_friendly_message(self):
+        for rating in ("0", "6", "abc", "-1", "3.5"):
+            with self.subTest(rating=rating):
+                self.assert_rejected(
+                    self.post("", rating=rating), "Pick a comfort rating from 1 to 5."
+                )
+
+    def test_comment_length_limit(self):
+        self.assert_rejected(
+            self.post("a" * 1001), "Keep comments to 1000 characters or fewer"
+        )
+        self.post("a" * 1000)
+        self.assertEqual(len(RouteFeedback.objects.get().text), 1000)
+
+    def test_links_are_rejected(self):
+        for text in (
+            "See https://example.com",
+            "http://spam.net/deal",
+            "go to www.spam.net now",
+            "visit spam.com",
+        ):
+            with self.subTest(text=text):
+                self.assert_rejected(
+                    self.post(text), "Please don&#x27;t include links in your comments."
+                )
+
+    def test_html_and_script_are_rejected(self):
+        for text in (
+            "<script>alert(1)</script>",
+            "<img src=x onerror=alert(1)>",
+            "nice </div> lane",
+            "<!-- hidden -->",
+            "javascript:alert(1)",
+            "data:text/html;base64,PHNjcmlwdD4=",
+            "onmouseover=alert(1)",
+        ):
+            with self.subTest(text=text):
+                self.assert_rejected(
+                    self.post(text), "Comments can&#x27;t include HTML or code."
+                )
+
+    def test_normal_comments_are_accepted(self):
+        for text in (
+            "Busy road. Nice lane.",
+            "Traffic was <3 cars most of the way",
+            "Drop-off lane by the school is one = way only",
+        ):
+            with self.subTest(text=text):
+                RouteFeedback.objects.all().delete()
+                response = self.post(text)
+                self.assertEqual(response.status_code, 302)
+                self.assertEqual(RouteFeedback.objects.get().text, text)
+
+    def test_sql_looking_text_is_stored_as_plain_text(self):
+        """The ORM sends values as query parameters, so SQL in a comment is
+        just text: it is saved as-is and the table is untouched."""
+        text = "'); DROP TABLE catalog_routefeedback; --"
+        self.assertEqual(self.post(text).status_code, 302)
+        self.assertEqual(RouteFeedback.objects.get().text, text)
+
+    def test_whitespace_only_comment_saves_empty(self):
+        self.post("   \n  ")
+        self.assertEqual(RouteFeedback.objects.get().text, "")
+
+    def test_rejected_comment_is_marked_invalid_for_screen_readers(self):
+        html = self.post("visit spam.com").content.decode()
+        self.assertIn('aria-invalid="true"', html)
+        self.assertIn('aria-describedby="text-error text-help"', html)
+        self.assertIn('id="text-error"', html)
+
+    def test_edit_view_also_validates(self):
+        feedback = RouteFeedback.objects.create(
+            user=self.user, route=self.route, comfort_rating=4, text="Original"
+        )
+        url = reverse("profile-feedback-edit", args=[feedback.pk])
+        response = self.client.post(
+            url, {"comfort_rating": "2", "text": "<script>x</script>"}
+        )
+        self.assertContains(response, "Comments can&#x27;t include HTML or code.")
+        feedback.refresh_from_db()
+        self.assertEqual((feedback.comfort_rating, feedback.text), (4, "Original"))
+
+    def test_model_validators_reject_bad_rating_and_long_text(self):
+        for rating, text in ((0, ""), (6, ""), (3, "a" * 1001)):
+            with self.subTest(rating=rating, length=len(text)):
+                feedback = RouteFeedback(
+                    user=self.user, route=self.route, comfort_rating=rating, text=text
+                )
+                with self.assertRaises(ValidationError):
+                    feedback.full_clean()
+
+
 class ProfilePageTests(TestCase):
     """The profile shows who you are, three stats, and your routes and
     feedback, with helpful empty states."""

@@ -1,6 +1,11 @@
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
+from django.core.validators import (
+    MaxLengthValidator,
+    MaxValueValidator,
+    MinValueValidator,
+)
 from django.db import models
 from django.db.models import Q
 from django.urls import reverse
@@ -243,6 +248,10 @@ class Comment(models.Model):
         return self.text[:50]
 
 
+# Longest comment a rider can leave on a route (checked by the form and model).
+FEEDBACK_TEXT_MAX_LENGTH = 1000
+
+
 class RouteFeedback(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -254,8 +263,17 @@ class RouteFeedback(models.Model):
         on_delete=models.CASCADE,
         related_name="feedback",
     )
-    comfort_rating = models.PositiveSmallIntegerField()
-    text = models.TextField(blank=True)
+    # Validators here back up RouteFeedbackForm: they run in full_clean()
+    # (ModelForms, the admin) so a bad rating can't sneak in another way.
+    comfort_rating = models.PositiveSmallIntegerField(
+        validators=[
+            MinValueValidator(1, "Comfort rating must be at least 1."),
+            MaxValueValidator(5, "Comfort rating can be at most 5."),
+        ]
+    )
+    text = models.TextField(
+        blank=True, validators=[MaxLengthValidator(FEEDBACK_TEXT_MAX_LENGTH)]
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
