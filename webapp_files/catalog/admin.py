@@ -3,7 +3,6 @@ from django.contrib.auth.admin import UserAdmin
 
 from .models import (
     AuditEvent,
-    Comment,
     Location,
     Route,
     RouteWaypoint,
@@ -60,7 +59,6 @@ class WaypointAdmin(admin.ModelAdmin):
 
 
 admin.site.register(Location)
-admin.site.register(Comment)
 
 
 @admin.register(AuditEvent)

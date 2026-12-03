@@ -7,7 +7,6 @@ from django.dispatch import receiver
 from .audit import get_current_actor
 from .models import (
     AuditEvent,
-    Comment,
     Location,
     Route,
     RouteWaypoint,
@@ -52,7 +51,6 @@ def _record(instance, action, changes):
 @receiver(pre_save, sender=Route)
 @receiver(pre_save, sender=Waypoint)
 @receiver(pre_save, sender=RouteWaypoint)
-@receiver(pre_save, sender=Comment)
 def capture_previous_values(sender, instance, **kwargs):
     if instance.pk is None:
         instance._audit_previous_values = None
@@ -67,7 +65,6 @@ def capture_previous_values(sender, instance, **kwargs):
 @receiver(post_save, sender=Route)
 @receiver(post_save, sender=Waypoint)
 @receiver(post_save, sender=RouteWaypoint)
-@receiver(post_save, sender=Comment)
 def record_saved_object(sender, instance, created, **kwargs):
     current = _snapshot(sender._base_manager.get(pk=instance.pk))
     previous = getattr(instance, "_audit_previous_values", None)
@@ -93,7 +90,6 @@ def record_saved_object(sender, instance, created, **kwargs):
 @receiver(pre_delete, sender=Route)
 @receiver(pre_delete, sender=Waypoint)
 @receiver(pre_delete, sender=RouteWaypoint)
-@receiver(pre_delete, sender=Comment)
 def record_deleted_object(sender, instance, **kwargs):
     changes = {
         name: {"old": value, "new": None} for name, value in _snapshot(instance).items()
