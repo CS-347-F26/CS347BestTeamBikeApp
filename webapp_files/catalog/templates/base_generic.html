@@ -44,17 +44,16 @@
     <a class="visually-hidden-focusable" href="#main-content">Skip to main content</a>
     <header class="app-header">
         <!-- Bootstrap navbar with no navbar-expand-* class, so the menu stays
-             behind the hamburger at every screen width (desktop comes later).
-             data-bs-theme="dark" makes the brand, hamburger and close X white.
-             The menu is a Bootstrap "offcanvas" panel that slides in from the left. -->
+             behind the "Menu" button at every screen width (desktop comes later).
+             The brand is on the left and the "Menu" button on the right.
+             data-bs-theme="dark" makes the brand and close X white.
+             The menu is a Bootstrap "offcanvas" panel that slides in from the right. -->
         <nav class="navbar" data-bs-theme="dark" aria-label="Main">
-            <div class="container-fluid justify-content-start gap-2">
-                <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#main-nav"
-                    aria-controls="main-nav" aria-label="Menu">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
+            <div class="container-fluid justify-content-between">
                 <a class="navbar-brand" href="{% url 'landing' %}">Bike Transit</a>
-                <div class="offcanvas offcanvas-start app-menu" tabindex="-1" id="main-nav"
+                <button class="app-menu-toggle" type="button" data-bs-toggle="offcanvas" data-bs-target="#main-nav"
+                    aria-controls="main-nav" aria-expanded="false">Menu</button>
+                <div class="offcanvas offcanvas-end app-menu" tabindex="-1" id="main-nav"
                     aria-labelledby="main-nav-title">
                     <div class="offcanvas-header">
                         <h2 class="offcanvas-title h5" id="main-nav-title">Menu</h2>
@@ -121,8 +120,8 @@
         {% endfor %}
         {% block content %}{% endblock %}
     </main>
-    <!-- Bottom tab bar: shortcuts to the 4 most-used pages. The hamburger
-         menu above still has every page. Icons live in templates/icons/ and
+    <!-- Bottom tab bar: shortcuts to the 4 most-used pages. The "Menu"
+         button above still has every page. Icons live in templates/icons/ and
          use fill="currentColor", so they take the link's text color. -->
     {% with name=request.resolver_match.url_name %}
     <nav class="tab-bar" aria-label="Quick links">
@@ -152,7 +151,7 @@
         </ul>
     </nav>
     {% endwith %}
-    <!-- Bootstrap's JavaScript, needed for the hamburger menu (offcanvas). -->
+    <!-- Bootstrap's JavaScript, needed for the slide-in menu (offcanvas). -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
         crossorigin="anonymous"></script>

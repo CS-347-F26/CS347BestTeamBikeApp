@@ -739,7 +739,7 @@ class LandmarkTests(TestCase):
         self.assertContains(response, f'href="{reverse("help")}">Help</a>')
 
     def test_nav_marks_current_section(self):
-        """The hamburger link for the page's section is the active pill. Pages
+        """The menu link for the page's section is the active pill. Pages
         that also have a bottom-bar shortcut mark that one too, so
         aria-current appears once per nav."""
         # Home goes to the landing page for now (the index page still exists).
