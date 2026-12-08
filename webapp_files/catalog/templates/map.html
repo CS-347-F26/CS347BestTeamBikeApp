@@ -145,15 +145,18 @@
         comfortability: route.comfortability,
       })
     );
+    const waypointAdvanceThresholdFeet = 16.4042;
+    const intersectionRadiusFeet = 164.042;
+    const onRouteThresholdFeet = 98.4252;
     const routeProgress = new Map(
       mapData.routes.map((route) => {
-        let distanceMeters = 0;
+        let distanceFeet = 0;
         const waypoints = route.coordinates.map((coordinate, index) => {
           if (index > 0) {
-            distanceMeters += turf.distance(
+            distanceFeet += turf.distance(
               turf.point(route.coordinates[index - 1]),
               turf.point(coordinate),
-              { units: "meters" }
+              { units: "feet" }
             );
           }
 
@@ -161,7 +164,7 @@
             id: route.waypoint_ids[index],
             name: route.waypoint_names[index],
             coordinate,
-            distanceMeters,
+            distanceFeet,
           };
         });
 
@@ -208,7 +211,7 @@
         const first = nodes.get(firstId);
         const second = nodes.get(secondId);
 
-        const distance = turf.distance(
+        const distanceFeet = turf.distance(
           turf.point([
             first.longitude,
             first.latitude,
@@ -217,7 +220,7 @@
             second.longitude,
             second.latitude,
           ]),
-          { units: "meters" }
+          { units: "feet" }
         );
 
         edges.push({
@@ -226,7 +229,7 @@
           routeId: route.id,
           routeName: route.name,
           routeColor: route.color,
-          distance,
+          distanceFeet,
         });
 
         edges.push({
@@ -235,7 +238,7 @@
           routeId: route.id,
           routeName: route.name,
           routeColor: route.color,
-          distance,
+          distanceFeet,
         });
       }
     });
@@ -393,7 +396,7 @@
       const snapped = turf.nearestPointOnLine(
         progress.line,
         position,
-        { units: "meters" }
+        { units: "feet" }
       );
       const segmentIndex = snapped.properties.index;
       let direction = routeTravelDirections.get(route.id) || 1;
@@ -414,40 +417,39 @@
         routeTravelDirections.set(route.id, direction);
       }
 
-      const progressMeters = snapped.properties.location;
+      const progressFeet = snapped.properties.location;
       const upcomingWaypoints = progress.waypoints
         .filter((waypoint) => {
           const distanceAhead =
-            (waypoint.distanceMeters - progressMeters) * direction;
-          return distanceAhead > 5;
+            (waypoint.distanceFeet - progressFeet) * direction;
+          return distanceAhead > waypointAdvanceThresholdFeet;
         })
         .sort((first, second) =>
-          direction * (first.distanceMeters - second.distanceMeters)
+          direction * (first.distanceFeet - second.distanceFeet)
         );
       const nextStop = upcomingWaypoints.find((waypoint) => waypoint.name);
       const endpoint = direction > 0
         ? progress.waypoints[progress.waypoints.length - 1]
         : progress.waypoints[0];
       const stop = nextStop || endpoint;
-      const distanceMeters = Math.abs(stop.distanceMeters - progressMeters);
+      const distanceFeet = Math.abs(stop.distanceFeet - progressFeet);
       const stopName = stop.name || "Route end";
-      const distanceFeet = Math.round(distanceMeters * 3.28084);
 
-      return `${route.name} · Next stop: ${stopName} | ${distanceFeet} ft`;
+      return `${route.name} · Next stop: ${stopName} | ${Math.round(distanceFeet)} ft`;
     }
 
     function updateNavigationSummary(route, nearest) {
       if (!nearest) {
         navigationComfort.textContent =
           `Comfort ${route.comfortability}/5`;
-        navigationDistance.textContent = "-- m";
+        navigationDistance.textContent = "-- ft";
         return;
       }
 
       navigationComfort.textContent =
         `Comfort ${route.comfortability}/5`;
       navigationDistance.textContent =
-        `${Math.round(nearest.distanceMeters)} m`;
+        `${Math.round(nearest.distanceFeet)} ft`;
     }
 
     function startNavigation(selectedRoute) {
@@ -567,20 +569,20 @@
         const snapped = turf.nearestPointOnLine(
           routeLine,
           position,
-          { units: "meters" }
+          { units: "feet" }
         );
 
         return {
           routeId: routeLine.properties.routeId,
           snapped,
-          distanceMeters: snapped.properties.dist,
+          distanceFeet: snapped.properties.dist,
         };
       });
 
       snaps.sort(
         (first, second) =>
-          first.distanceMeters -
-          second.distanceMeters
+          first.distanceFeet -
+          second.distanceFeet
       );
 
       const nearest = snaps[0];
@@ -592,7 +594,7 @@
         ),
         snappedCoordinate:
           nearest.snapped.geometry.coordinates,
-        distanceMeters: nearest.distanceMeters,
+        distanceFeet: nearest.distanceFeet,
       };
     }
 
@@ -657,23 +659,23 @@
 
         nearbyMerges.push({
           node,
-          distance: turf.distance(
+          distanceFeet: turf.distance(
             position,
             nodePoint,
-            { units: "meters" }
+            { units: "feet" }
           ),
         });
       });
 
       nearbyMerges.sort(
         (first, second) =>
-          first.distance -
-          second.distance
+          first.distanceFeet -
+          second.distanceFeet
       );
 
       if (
         nearbyMerges.length === 0 ||
-        nearbyMerges[0].distance > 50
+        nearbyMerges[0].distanceFeet > intersectionRadiusFeet
       ) {
         const routeBar =
           document.createElement("button");
@@ -856,17 +858,17 @@
       );
 
       if (
-        nearest.distanceMeters <= 30 // means the user is close enough to be considered on a route, can be adjusted as needed
+        nearest.distanceFeet <= onRouteThresholdFeet
       ) {
         navigationComfort.textContent =
           `Comfort ${activeNavigationRoute.comfortability}/5`;
         navigationDistance.textContent =
-          `${Math.round(nearest.distanceMeters)} m`;
+          `${Math.round(nearest.distanceFeet)} ft`;
       } else {
         navigationComfort.textContent =
           `Comfort ${activeNavigationRoute.comfortability}/5`;
         navigationDistance.textContent =
-          `${Math.round(nearest.distanceMeters)} m`;
+          `${Math.round(nearest.distanceFeet)} ft`;
       }
     });
 
