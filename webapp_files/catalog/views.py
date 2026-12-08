@@ -175,6 +175,9 @@ class RouteDetailView(generic.DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         _log_route_loaded(self.request, self.object, "detail")
+        context["route_feedback"] = self.object.feedback.exclude(
+            text=""
+        ).select_related("user")
         return context
 
 

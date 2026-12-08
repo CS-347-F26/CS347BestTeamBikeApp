@@ -20,6 +20,22 @@
       · <a href="{% url 'route-delete' route.pk %}">Delete route</a>
     </p>
   {% endif %}
+
+  <h2>Comments</h2>
+  {% for feedback in route_feedback %}
+    <article>
+      <p>
+        <strong>{{ feedback.user.username }}</strong>
+        · {{ feedback.created_at|date:"M j, Y" }}
+      </p>
+      <p>Comfort rating: {{ feedback.comfort_rating }}/5</p>
+      <p>{{ feedback.text|linebreaksbr }}</p>
+    </article>
+  {% empty %}
+    <p>No written comments for this route yet.</p>
+  {% endfor %}
+
+  
   <h2>Waypoints</h2>
   <ol>
     {% for route_waypoint in route.route_waypoints.all %}
