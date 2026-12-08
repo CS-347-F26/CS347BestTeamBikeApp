@@ -252,6 +252,7 @@ class MapViewTests(TestCase):
                     [-78.871, 38.438],
                 ],
                 "waypoint_ids": [first.pk, middle.pk, last.pk],
+                "waypoint_names": ["Court Square", "", "JMU Quad"],
             },
         )
         west_side = next(
@@ -280,6 +281,7 @@ class MapViewTests(TestCase):
         self.assertNotIn("West Side Emu", glossary)
         self.assertIn(
             {
+                "id": Waypoint.objects.get(name="Willow Run Rd").pk,
                 "name": "Willow Run Rd",
                 "longitude": -78.8824499,
                 "latitude": 38.482479,
@@ -288,6 +290,7 @@ class MapViewTests(TestCase):
         )
         self.assertIn(
             {
+                "id": first.pk,
                 "name": "Court Square",
                 "longitude": -78.869,
                 "latitude": 38.449,

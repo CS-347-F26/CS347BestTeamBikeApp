@@ -30,6 +30,15 @@
       End route
     </button>
 
+    <button
+      id="wake-lock-toggle"
+      type="button"
+      aria-pressed="false"
+    >
+      Keep screen awake
+    </button>
+    <p id="wake-lock-status" role="status" aria-live="polite" hidden></p>
+
     <div id="navigation-summary">
       <span id="navigation-comfort"></span>
       <span id="navigation-distance"></span>
@@ -97,6 +106,10 @@
       document.getElementById("navigation-distance");
     const endNavigationButton =
       document.getElementById("end-navigation");
+    const wakeLockToggle =
+      document.getElementById("wake-lock-toggle");
+    const wakeLockStatus =
+      document.getElementById("wake-lock-status");
 
     const mapIntro =
       document.querySelector(".map-intro");
@@ -130,6 +143,35 @@
         routeName: route.name,
         routeColor: route.color,
         comfortability: route.comfortability,
+      })
+    );
+    const routeProgress = new Map(
+      mapData.routes.map((route) => {
+        let distanceMeters = 0;
+        const waypoints = route.coordinates.map((coordinate, index) => {
+          if (index > 0) {
+            distanceMeters += turf.distance(
+              turf.point(route.coordinates[index - 1]),
+              turf.point(coordinate),
+              { units: "meters" }
+            );
+          }
+
+          return {
+            id: route.waypoint_ids[index],
+            name: route.waypoint_names[index],
+            coordinate,
+            distanceMeters,
+          };
+        });
+
+        return [
+          route.id,
+          {
+            line: routeLines.find((line) => line.properties.routeId === route.id),
+            waypoints,
+          },
+        ];
       })
     );
 
@@ -240,6 +282,159 @@
     let movementHeading = null;
     let currentGpsPosition = null;
     let lastNearestRoute = null;
+    let screenWakeLock = null;
+    let keepScreenAwake = false;
+    let wakeLockRequestPending = false;
+    const routeTravelDirections = new Map();
+
+    async function requestScreenWakeLock() {
+      if (
+        wakeLockRequestPending ||
+        !keepScreenAwake ||
+        navigationUi.hidden ||
+        document.hidden
+      ) {
+        return;
+      }
+
+      wakeLockRequestPending = true;
+      try {
+        const wakeLock = await navigator.wakeLock.request("screen");
+
+        if (!keepScreenAwake || navigationUi.hidden || document.hidden) {
+          await wakeLock.release();
+          return;
+        }
+
+        screenWakeLock = wakeLock;
+        wakeLockToggle.textContent = "Allow screen to lock";
+        wakeLockToggle.setAttribute("aria-pressed", "true");
+        wakeLockStatus.textContent =
+          "Screen wake lock is active. Your browser or device may still release it.";
+        wakeLockStatus.hidden = false;
+
+        wakeLock.addEventListener("release", () => {
+          if (screenWakeLock !== wakeLock) {
+            return;
+          }
+
+          screenWakeLock = null;
+          wakeLockToggle.textContent = "Keep screen awake";
+          wakeLockToggle.setAttribute("aria-pressed", "false");
+
+          if (keepScreenAwake && document.hidden) {
+            wakeLockStatus.textContent =
+              "Wake lock paused while this app is in the background. It will retry when you return; background location is not guaranteed.";
+            wakeLockStatus.hidden = false;
+          } else if (keepScreenAwake) {
+            keepScreenAwake = false;
+            wakeLockStatus.textContent =
+              "The screen wake lock was released. Tap to try again.";
+          }
+        });
+      } catch (error) {
+        keepScreenAwake = false;
+        wakeLockToggle.textContent = "Keep screen awake";
+        wakeLockToggle.setAttribute("aria-pressed", "false");
+        wakeLockStatus.textContent =
+          "Could not keep the screen awake. Navigation can continue, but the display may lock.";
+        wakeLockStatus.hidden = false;
+        console.error("Screen wake lock request failed", error);
+      } finally {
+        wakeLockRequestPending = false;
+      }
+    }
+
+    function releaseScreenWakeLock() {
+      const wakeLock = screenWakeLock;
+      screenWakeLock = null;
+
+      if (wakeLock) {
+        wakeLock.release().catch((error) => {
+          console.error("Screen wake lock release failed", error);
+        });
+      }
+    }
+
+    wakeLockToggle.addEventListener("click", () => {
+      if (keepScreenAwake) {
+        keepScreenAwake = false;
+        releaseScreenWakeLock();
+        wakeLockToggle.textContent = "Keep screen awake";
+        wakeLockToggle.setAttribute("aria-pressed", "false");
+        wakeLockStatus.textContent =
+          "The screen may lock according to your device settings.";
+        wakeLockStatus.hidden = false;
+        return;
+      }
+
+      keepScreenAwake = true;
+      requestScreenWakeLock();
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (
+        !document.hidden &&
+        keepScreenAwake &&
+        !screenWakeLock &&
+        !navigationUi.hidden
+      ) {
+        requestScreenWakeLock();
+      }
+    });
+
+    function formatNextStop(route, longitude, latitude, heading) {
+      const progress = routeProgress.get(route.id);
+      if (!progress || !progress.line || progress.waypoints.length === 0) {
+        return `${route.name} · Next stop unavailable`;
+      }
+
+      const position = turf.point([longitude, latitude]);
+      const snapped = turf.nearestPointOnLine(
+        progress.line,
+        position,
+        { units: "meters" }
+      );
+      const segmentIndex = snapped.properties.index;
+      let direction = routeTravelDirections.get(route.id) || 1;
+
+      if (
+        heading !== null &&
+        Number.isInteger(segmentIndex) &&
+        segmentIndex >= 0 &&
+        segmentIndex < route.coordinates.length - 1
+      ) {
+        const segmentHeading = turf.bearing(
+          turf.point(route.coordinates[segmentIndex]),
+          turf.point(route.coordinates[segmentIndex + 1])
+        );
+        const headingDifference =
+          ((heading - segmentHeading + 540) % 360) - 180;
+        direction = Math.abs(headingDifference) <= 90 ? 1 : -1;
+        routeTravelDirections.set(route.id, direction);
+      }
+
+      const progressMeters = snapped.properties.location;
+      const upcomingWaypoints = progress.waypoints
+        .filter((waypoint) => {
+          const distanceAhead =
+            (waypoint.distanceMeters - progressMeters) * direction;
+          return distanceAhead > 5;
+        })
+        .sort((first, second) =>
+          direction * (first.distanceMeters - second.distanceMeters)
+        );
+      const nextStop = upcomingWaypoints.find((waypoint) => waypoint.name);
+      const endpoint = direction > 0
+        ? progress.waypoints[progress.waypoints.length - 1]
+        : progress.waypoints[0];
+      const stop = nextStop || endpoint;
+      const distanceMeters = Math.abs(stop.distanceMeters - progressMeters);
+      const stopName = stop.name || "Route end";
+      const distanceFeet = Math.round(distanceMeters * 3.28084);
+
+      return `${route.name} · Next stop: ${stopName} | ${distanceFeet} ft`;
+    }
 
     function updateNavigationSummary(route, nearest) {
       if (!nearest) {
@@ -257,6 +452,13 @@
 
     function startNavigation(selectedRoute) {
       activeNavigationRoute = selectedRoute;
+      routeTravelDirections.clear();
+      wakeLockToggle.disabled = !("wakeLock" in navigator);
+      wakeLockStatus.hidden = "wakeLock" in navigator;
+      if (!("wakeLock" in navigator)) {
+        wakeLockStatus.textContent =
+          "Screen wake lock is not supported by this browser.";
+      }
 
       if (currentGpsPosition) {
         lastNearestRoute = findNearestRoute(
@@ -309,6 +511,14 @@
     }
 
     function endNavigation() {
+      keepScreenAwake = false;
+      releaseScreenWakeLock();
+      wakeLockToggle.textContent = "Keep screen awake";
+      wakeLockToggle.setAttribute("aria-pressed", "false");
+      wakeLockToggle.disabled = false;
+      wakeLockStatus.hidden = true;
+      routeTravelDirections.clear();
+
       // Push notifications (push.js) listen for this to record the ride
       // and send a feedback reminder later. Must run before the reset below.
       if (activeNavigationRoute) {
@@ -469,8 +679,12 @@
           document.createElement("button");
 
         routeBar.type = "button";
-        routeBar.textContent =
-          `${activeNavigationRoute.name} - Continue`;
+        routeBar.textContent = formatNextStop(
+          activeNavigationRoute,
+          longitude,
+          latitude,
+          heading
+        );
 
         routeBar.style.backgroundColor =
           activeNavigationRoute.color;
@@ -551,9 +765,7 @@
 
           routeBar.type = "button";
           routeBar.textContent =
-            route.id === activeNavigationRoute.id
-              ? `${route.name} - ${instruction}`
-              : `${route.name} - ${instruction}`;
+            `${formatNextStop(route, longitude, latitude, heading)} · ${instruction}`;
 
           routeBar.style.backgroundColor =
             route.color;
@@ -565,6 +777,11 @@
               updateNavigationSummary(
                 route,
                 lastNearestRoute
+              );
+              updateNavigationOptions(
+                longitude,
+                latitude,
+                heading
               );
             }
           );
@@ -669,7 +886,7 @@
 
     const waypointFeatures = mapData.named_waypoints.map((waypoint) => ({
       type: "Feature",
-      properties: { name: waypoint.name },
+      properties: { id: waypoint.id, name: waypoint.name },
       geometry: {
         type: "Point",
         coordinates: [waypoint.longitude, waypoint.latitude],
@@ -717,46 +934,135 @@
         },
       });
       map.addLayer({
+        id: "named-waypoint-hit-area",
+        type: "circle",
+        source: "named-waypoints",
+        paint: {
+          "circle-radius": 20,
+          "circle-color": "#e76f51",
+          "circle-opacity": 0.12,
+          "circle-stroke-width": 0,
+        },
+      });
+      map.addLayer({
         id: "named-waypoints",
         type: "circle",
         source: "named-waypoints",
         paint: {
-          "circle-radius": 5,
+          "circle-radius": 9,
           "circle-color": "#e76f51",
           "circle-stroke-color": "#ffffff",
-          "circle-stroke-width": 1.5,
+          "circle-stroke-width": 2,
         },
       });
 
-      function openRoutePopup(event) {
-        const feature = event.features[0];
+      let activeMapPopup = null;
 
-        const popup = new maplibregl.Popup()
-          .setLngLat(event.lngLat)
-          .setHTML(
-            `<strong>${feature.properties.name}</strong>`
-            + `<p>Comfort: ${feature.properties.comfortability}/5</p>`
-            + `<button type="button" data-start-route="${feature.properties.id}">
-                Go
-              </button>`
-          )
-          .addTo(map);
+      function showMapPopup(popup) {
+        if (activeMapPopup) {
+          activeMapPopup.remove();
+        }
 
-        const goButton =
-          document.querySelector("[data-start-route]");
-
-        goButton.addEventListener("click", () => {
-          const selectedRoute = mapData.routes.find(
-            route => route.id === Number(goButton.dataset.startRoute)
-          );
-
-          popup.remove();
-          startNavigation(selectedRoute);
+        activeMapPopup = popup;
+        popup.on("close", () => {
+          if (activeMapPopup === popup) {
+            activeMapPopup = null;
+          }
         });
+        popup.addTo(map);
       }
 
-      map.on("click", "main-routes", openRoutePopup);
-      map.on("click", "sub-routes", openRoutePopup);
+      function addRouteGoButton(content, route, label = "Go") {
+        const goButton = document.createElement("button");
+        goButton.type = "button";
+        goButton.textContent = label;
+        goButton.addEventListener("click", () => {
+          if (activeMapPopup) {
+            activeMapPopup.remove();
+          }
+          startNavigation(route);
+        });
+        content.append(goButton);
+      }
+
+      function openRoutePopup(feature, lngLat) {
+        const selectedRoute = mapData.routes.find(
+          (route) => route.id === Number(feature.properties.id)
+        );
+        if (!selectedRoute) {
+          return;
+        }
+
+        const content = document.createElement("div");
+        const routeName = document.createElement("strong");
+        routeName.textContent = feature.properties.name;
+
+        const comfort = document.createElement("p");
+        comfort.textContent =
+          `Comfort: ${feature.properties.comfortability}/5`;
+
+        content.append(routeName, comfort);
+        addRouteGoButton(content, selectedRoute);
+        showMapPopup(
+          new maplibregl.Popup()
+            .setLngLat(lngLat)
+            .setDOMContent(content)
+        );
+      }
+
+      map.on("click", (event) => {
+        const features = map.queryRenderedFeatures(event.point, {
+          layers: [
+            "named-waypoint-hit-area",
+            "named-waypoints",
+            "main-routes",
+            "sub-routes",
+          ],
+        });
+        const waypointFeature = features.find(
+          (feature) =>
+            feature.layer.id === "named-waypoint-hit-area" ||
+            feature.layer.id === "named-waypoints"
+        );
+
+        if (waypointFeature) {
+          const waypointId = Number(waypointFeature.properties.id);
+          const connectedRoutes = mapData.routes.filter(
+            (route) => route.waypoint_ids.includes(waypointId)
+          );
+          const content = document.createElement("div");
+          const waypointName = document.createElement("strong");
+          waypointName.textContent = waypointFeature.properties.name;
+          content.append(waypointName);
+
+          connectedRoutes.forEach((route) => {
+            const routeOption = document.createElement("div");
+            routeOption.className = "map-waypoint-route-option";
+
+            const routeName = document.createElement("span");
+            routeName.textContent = route.name;
+            routeOption.append(routeName);
+            addRouteGoButton(routeOption, route);
+            content.append(routeOption);
+          });
+
+          showMapPopup(
+            new maplibregl.Popup()
+              .setLngLat(event.lngLat)
+              .setDOMContent(content)
+          );
+          return;
+        }
+
+        const routeFeature = features.find(
+          (feature) =>
+            feature.layer.id === "main-routes" ||
+            feature.layer.id === "sub-routes"
+        );
+        if (routeFeature) {
+          openRoutePopup(routeFeature, event.lngLat);
+        }
+      });
 
       if (!navigator.geolocation) { // check if the browser supports geolocation
         mapError.textContent =
@@ -775,18 +1081,17 @@
         }
       }
 
-      map.on("click", "named-waypoints", (event) => {
-        const feature = event.features[0];
-        new maplibregl.Popup()
-          .setLngLat(event.lngLat)
-          .setText(feature.properties.name)
-          .addTo(map);
-      });
-      map.on("mouseenter", "named-waypoints", () => {
-        map.getCanvas().style.cursor = "pointer";
-      });
-      map.on("mouseleave", "named-waypoints", () => {
-        map.getCanvas().style.cursor = "";
+      const waypointLayers = [
+        "named-waypoint-hit-area",
+        "named-waypoints",
+      ];
+      waypointLayers.forEach((layerId) => {
+        map.on("mouseenter", layerId, () => {
+          map.getCanvas().style.cursor = "pointer";
+        });
+        map.on("mouseleave", layerId, () => {
+          map.getCanvas().style.cursor = "";
+        });
       });
 
       if (!bounds.isEmpty()) {
