@@ -7,18 +7,29 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('catalog', '0011_push_notifications'),
+        ("catalog", "0011_push_notifications"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='routefeedback',
-            name='comfort_rating',
-            field=models.PositiveSmallIntegerField(validators=[django.core.validators.MinValueValidator(1, 'Comfort rating must be at least 1.'), django.core.validators.MaxValueValidator(5, 'Comfort rating can be at most 5.')]),
+            model_name="routefeedback",
+            name="comfort_rating",
+            field=models.PositiveSmallIntegerField(
+                validators=[
+                    django.core.validators.MinValueValidator(
+                        1, "Comfort rating must be at least 1."
+                    ),
+                    django.core.validators.MaxValueValidator(
+                        5, "Comfort rating can be at most 5."
+                    ),
+                ]
+            ),
         ),
         migrations.AlterField(
-            model_name='routefeedback',
-            name='text',
-            field=models.TextField(blank=True, validators=[django.core.validators.MaxLengthValidator(1000)]),
+            model_name="routefeedback",
+            name="text",
+            field=models.TextField(
+                blank=True, validators=[django.core.validators.MaxLengthValidator(1000)]
+            ),
         ),
     ]

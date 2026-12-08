@@ -6,9 +6,8 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('catalog', '0012_delete_comment'),
-        ('catalog', '0012_routefeedback_validators'),
+        ("catalog", "0012_delete_comment"),
+        ("catalog", "0012_routefeedback_validators"),
     ]
 
-    operations = [
-    ]
+    operations = []
