@@ -1,0 +1,85 @@
+/* Route detail page comments. Uses the shared app palette from main.css. */
+.rd-comments {
+  margin: 1.5rem 0;
+  padding: 1.1rem 1rem;
+  border-radius: 1rem;
+  background-color: #fff;
+  box-shadow: 0 2px 10px rgb(8 76 97 / 0.08);
+}
+
+.rd-comments-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 2px solid var(--color-primary);
+}
+
+.rd-comments-header h2 {
+  margin: 0;
+  color: var(--color-primary);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.rd-comment-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background-color: var(--color-background);
+  color: var(--color-primary);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.rd-comment {
+  padding: 1rem 0;
+  border-bottom: 1px solid rgb(8 76 97 / 0.18);
+}
+
+.rd-comment:last-of-type {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.rd-comment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.6rem;
+}
+
+.rd-comment-author {
+  color: var(--color-primary);
+}
+
+.rd-comment-meta time {
+  color: var(--color-secondary);
+  font-size: 0.9rem;
+}
+
+.rd-comment-rating {
+  display: inline-block;
+  margin: 0.45rem 0 0.35rem;
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+  background-color: var(--color-background);
+  color: var(--color-primary);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.rd-comment-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.rd-comments-empty {
+  margin: 0;
+  padding-top: 0.85rem;
+  color: var(--color-secondary);
+}
