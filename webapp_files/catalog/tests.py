@@ -213,6 +213,9 @@ class MapViewTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'id="bike-map"')
+        self.assertContains(response, 'id="voice-guidance-toggle"')
+        self.assertContains(response, 'aria-pressed="true"')
+        self.assertContains(response, ">🔈</button>")
         self.assertContains(response, "Route glossary")
         self.assertContains(response, "min-height: 360px")
         self.assertContains(response, "tiles.openfreemap.org/styles/liberty")
@@ -252,6 +255,7 @@ class MapViewTests(TestCase):
                     [-78.871, 38.438],
                 ],
                 "waypoint_ids": [first.pk, middle.pk, last.pk],
+                "waypoint_names": ["Court Square", "", "JMU Quad"],
             },
         )
         west_side = next(
@@ -280,6 +284,7 @@ class MapViewTests(TestCase):
         self.assertNotIn("West Side Emu", glossary)
         self.assertIn(
             {
+                "id": Waypoint.objects.get(name="Willow Run Rd").pk,
                 "name": "Willow Run Rd",
                 "longitude": -78.8824499,
                 "latitude": 38.482479,
@@ -288,6 +293,7 @@ class MapViewTests(TestCase):
         )
         self.assertIn(
             {
+                "id": first.pk,
                 "name": "Court Square",
                 "longitude": -78.869,
                 "latitude": 38.449,
@@ -739,7 +745,7 @@ class LandmarkTests(TestCase):
         self.assertContains(response, f'href="{reverse("help")}">Help</a>')
 
     def test_nav_marks_current_section(self):
-        """The hamburger link for the page's section is the active pill. Pages
+        """The menu link for the page's section is the active pill. Pages
         that also have a bottom-bar shortcut mark that one too, so
         aria-current appears once per nav."""
         # Home goes to the landing page for now (the index page still exists).

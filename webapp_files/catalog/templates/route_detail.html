@@ -1,6 +1,11 @@
 {% extends "base_generic.html" %}
+{% load static %}
 
 {% block title %}{{ route.name }}{% endblock %}
+
+{% block page_css %}
+  <link rel="stylesheet" href="{% static 'catalog/css/pages/route-detail.css' %}">
+{% endblock %}
 
 {% block content %}
   <h1>{{ route.name }}</h1>
@@ -20,6 +25,27 @@
       · <a href="{% url 'route-delete' route.pk %}">Delete route</a>
     </p>
   {% endif %}
+
+  <section class="rd-comments" aria-labelledby="rd-comments-title">
+    <header class="rd-comments-header">
+      <h2 id="rd-comments-title">Comments</h2>
+      <span class="rd-comment-count">{{ route_feedback|length }}</span>
+    </header>
+    {% for feedback in route_feedback %}
+      <article class="rd-comment">
+        <header class="rd-comment-meta">
+          <strong class="rd-comment-author">{{ feedback.user.username }}</strong>
+          <time datetime="{{ feedback.created_at|date:'c' }}">{{ feedback.created_at|date:"M j, Y" }}</time>
+        </header>
+        <p class="rd-comment-rating">Comfort rating: {{ feedback.comfort_rating }}/5</p>
+        <p class="rd-comment-text">{{ feedback.text|linebreaksbr }}</p>
+      </article>
+    {% empty %}
+      <p class="rd-comments-empty">No written comments for this route yet.</p>
+    {% endfor %}
+  </section>
+
+  
   <h2>Waypoints</h2>
   <ol>
     {% for route_waypoint in route.route_waypoints.all %}

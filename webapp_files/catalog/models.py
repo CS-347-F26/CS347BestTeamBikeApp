@@ -216,36 +216,8 @@ class RouteWaypoint(models.Model):
         return f"{self.route} #{self.order}: {self.waypoint}"
 
 
-class Comment(models.Model):
-    """Feedback left by a user on a route or a location."""
-
-    # Fields
-    text = models.TextField()
-    # Django stores this as `user_id` in the database (the board's user_id).
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True
-    )
-    route = models.ForeignKey(
-        Route, on_delete=models.CASCADE, null=True, blank=True, related_name="comments"
-    )
-    location = models.ForeignKey(
-        Location,
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True,
-        related_name="comments",
-    )
-    up_votes = models.PositiveIntegerField(default=0)
-    down_votes = models.PositiveIntegerField(default=0)
-
-    # Metadata
-    class Meta:
-        ordering = ["-id"]
-
-    # Methods
-    def __str__(self):
-        """String for representing the Comment object (in Admin site etc.)."""
-        return self.text[:50]
+# Longest comment a rider can leave on a route (checked by the form and model).
+FEEDBACK_TEXT_MAX_LENGTH = 1000
 
 
 # Longest comment a rider can leave on a route (checked by the form and model).

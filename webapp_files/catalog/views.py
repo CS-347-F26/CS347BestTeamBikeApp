@@ -175,6 +175,9 @@ class RouteDetailView(generic.DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         _log_route_loaded(self.request, self.object, "detail")
+        context["route_feedback"] = self.object.feedback.exclude(
+            text=""
+        ).select_related("user")
         return context
 
 
@@ -390,9 +393,11 @@ def map_view(request):
         _log_route_loaded(request, route, "map")
         coordinates = []
         waypoint_ids = []
+        waypoint_names = []
         for route_waypoint in route.route_waypoints.all():
             waypoint = route_waypoint.waypoint
             waypoint_ids.append(waypoint.pk)
+            waypoint_names.append(waypoint.name.strip())
             longitude = waypoint.longitude
             latitude = waypoint.latitude
             if (
@@ -410,6 +415,7 @@ def map_view(request):
             if waypoint.name.strip() and waypoint.pk not in named_waypoint_ids:
                 named_waypoints.append(
                     {
+                        "id": waypoint.pk,
                         "name": waypoint.name.strip(),
                         "longitude": longitude,
                         "latitude": latitude,
@@ -431,6 +437,7 @@ def map_view(request):
                     ),
                     "coordinates": coordinates,
                     "waypoint_ids": waypoint_ids,
+                    "waypoint_names": waypoint_names,
                 }
             )
 
