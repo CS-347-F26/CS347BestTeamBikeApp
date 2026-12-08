@@ -31,6 +31,15 @@
     </button>
 
     <button
+      id="voice-guidance-toggle"
+      type="button"
+      aria-label="Turn voice guidance off"
+      aria-pressed="true"
+      title="Turn voice guidance off"
+    >🔈</button>
+    <p id="voice-guidance-status" role="status" aria-live="polite" hidden></p>
+
+    <button
       id="wake-lock-toggle"
       type="button"
       aria-pressed="false"
@@ -110,6 +119,14 @@
       document.getElementById("wake-lock-toggle");
     const wakeLockStatus =
       document.getElementById("wake-lock-status");
+    const voiceGuidanceToggle =
+      document.getElementById("voice-guidance-toggle");
+    const voiceGuidanceStatus =
+      document.getElementById("voice-guidance-status");
+    const speechSupported =
+      "speechSynthesis" in window &&
+      "SpeechSynthesisUtterance" in window;
+    const shortGuidanceThresholdFeet = 200;
 
     const mapIntro =
       document.querySelector(".map-intro");
@@ -162,6 +179,7 @@
 
           return {
             id: route.waypoint_ids[index],
+            index,
             name: route.waypoint_names[index],
             coordinate,
             distanceFeet,
@@ -288,7 +306,84 @@
     let screenWakeLock = null;
     let keepScreenAwake = false;
     let wakeLockRequestPending = false;
+    let voiceGuidanceEnabled = true;
+    let currentSpokenInstruction = null;
     const routeTravelDirections = new Map();
+
+    function updateVoiceGuidanceToggle() {
+      const enabled = speechSupported && voiceGuidanceEnabled;
+      voiceGuidanceToggle.textContent = enabled ? "🔈" : "🔇";
+      voiceGuidanceToggle.disabled = !speechSupported;
+      voiceGuidanceToggle.setAttribute("aria-pressed", String(enabled));
+      voiceGuidanceToggle.setAttribute(
+        "aria-label",
+        enabled ? "Turn voice guidance off" : "Turn voice guidance on"
+      );
+      voiceGuidanceToggle.title =
+        enabled ? "Turn voice guidance off" : "Turn voice guidance on";
+    }
+
+    function cancelVoiceGuidance() {
+      if (speechSupported) {
+        window.speechSynthesis.cancel();
+      }
+      currentSpokenInstruction = null;
+    }
+
+    function speakNavigationCue(text) {
+      if (!speechSupported || !voiceGuidanceEnabled) {
+        return;
+      }
+
+      try {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.onerror = (event) => {
+          if (event.error === "canceled" || event.error === "interrupted") {
+            return;
+          }
+
+          voiceGuidanceStatus.textContent =
+            "Voice guidance encountered an error. Visual cues are still available.";
+          voiceGuidanceStatus.hidden = false;
+          console.error("Voice guidance failed", event.error);
+        };
+        window.speechSynthesis.speak(utterance);
+      } catch (error) {
+        voiceGuidanceStatus.textContent =
+          "Voice guidance could not start. Visual cues are still available.";
+        voiceGuidanceStatus.hidden = false;
+        console.error("Voice guidance could not start", error);
+      }
+    }
+
+    voiceGuidanceToggle.addEventListener("click", () => {
+      if (!speechSupported) {
+        return;
+      }
+
+      voiceGuidanceEnabled = !voiceGuidanceEnabled;
+      updateVoiceGuidanceToggle();
+
+      if (!voiceGuidanceEnabled) {
+        cancelVoiceGuidance();
+        voiceGuidanceStatus.hidden = true;
+        return;
+      }
+
+      if (activeNavigationRoute && currentGpsPosition) {
+        updateNavigationOptions(
+          currentGpsPosition[0],
+          currentGpsPosition[1],
+          movementHeading
+        );
+      }
+    });
+
+    updateVoiceGuidanceToggle();
+    if (!speechSupported) {
+      voiceGuidanceStatus.textContent =
+        "Voice guidance is not supported by this browser. Visual cues remain available.";
+    }
 
     async function requestScreenWakeLock() {
       if (
@@ -386,10 +481,10 @@
       }
     });
 
-    function formatNextStop(route, longitude, latitude, heading) {
+    function getNextStopCue(route, longitude, latitude, heading) {
       const progress = routeProgress.get(route.id);
       if (!progress || !progress.line || progress.waypoints.length === 0) {
-        return `${route.name} · Next stop unavailable`;
+        return null;
       }
 
       const position = turf.point([longitude, latitude]);
@@ -433,9 +528,65 @@
         : progress.waypoints[0];
       const stop = nextStop || endpoint;
       const distanceFeet = Math.abs(stop.distanceFeet - progressFeet);
-      const stopName = stop.name || "Route end";
 
-      return `${route.name} · Next stop: ${stopName} | ${Math.round(distanceFeet)} ft`;
+      return {
+        key: `${route.id}:${stop.index}:${direction}`,
+        stopName: stop.name || "Route end",
+        distanceFeet,
+      };
+    }
+
+    function formatNextStop(route, longitude, latitude, heading) {
+      const cue = getNextStopCue(route, longitude, latitude, heading);
+      if (!cue) {
+        return `${route.name} · Next stop unavailable`;
+      }
+
+      return `${route.name} · Next stop: ${cue.stopName} | ${Math.round(cue.distanceFeet)} ft`;
+    }
+
+    function updateVoiceGuidance(route, longitude, latitude, heading, instruction) {
+      if (!voiceGuidanceEnabled || !speechSupported) {
+        return;
+      }
+
+      const cue = getNextStopCue(route, longitude, latitude, heading);
+      if (!cue) {
+        return;
+      }
+
+      if (!currentSpokenInstruction || currentSpokenInstruction.key !== cue.key) {
+        currentSpokenInstruction = {
+          key: cue.key,
+          initialDistanceFeet: cue.distanceFeet,
+          halfAnnounced: false,
+          quarterAnnounced: false,
+        };
+        speakNavigationCue(instruction);
+        return;
+      }
+
+      const instructionState = currentSpokenInstruction;
+      if (instructionState.initialDistanceFeet < shortGuidanceThresholdFeet) {
+        return;
+      }
+
+      const progressRatio =
+        cue.distanceFeet / instructionState.initialDistanceFeet;
+
+      if (!instructionState.halfAnnounced && progressRatio <= 0.5) {
+        instructionState.halfAnnounced = true;
+        speakNavigationCue(
+          `Halfway to ${cue.stopName}. ${Math.round(cue.distanceFeet)} feet remaining. ${instruction}`
+        );
+      }
+
+      if (!instructionState.quarterAnnounced && progressRatio <= 0.25) {
+        instructionState.quarterAnnounced = true;
+        speakNavigationCue(
+          `About one quarter of the distance remains to ${cue.stopName}. ${Math.round(cue.distanceFeet)} feet. ${instruction}`
+        );
+      }
     }
 
     function updateNavigationSummary(route, nearest) {
@@ -453,8 +604,14 @@
     }
 
     function startNavigation(selectedRoute) {
+      cancelVoiceGuidance();
       activeNavigationRoute = selectedRoute;
       routeTravelDirections.clear();
+      updateVoiceGuidanceToggle();
+      voiceGuidanceStatus.hidden = speechSupported;
+      if (!speechSupported) {
+        voiceGuidanceStatus.hidden = false;
+      }
       wakeLockToggle.disabled = !("wakeLock" in navigator);
       wakeLockStatus.hidden = "wakeLock" in navigator;
       if (!("wakeLock" in navigator)) {
@@ -500,6 +657,9 @@
       navigationOptions.appendChild(routeBar);
 
       if (selectedRoute) {
+        speakNavigationCue(
+          `Starting ${selectedRoute.name}. Voice guidance is on.`
+        );
         updateNavigationSummary(
           selectedRoute,
           lastNearestRoute
@@ -509,10 +669,19 @@
         navigationDistance.textContent = "";
       }
 
+      if (selectedRoute && currentGpsPosition) {
+        updateNavigationOptions(
+          currentGpsPosition[0],
+          currentGpsPosition[1],
+          movementHeading
+        );
+      }
+
       geolocate.trigger();
     }
 
     function endNavigation() {
+      cancelVoiceGuidance();
       keepScreenAwake = false;
       releaseScreenWakeLock();
       wakeLockToggle.textContent = "Keep screen awake";
@@ -644,6 +813,7 @@
         return;
       }
 
+      let activeVoiceInstruction = null;
       const nearbyMerges = [];
 
       nodes.forEach((node) => {
@@ -693,6 +863,13 @@
 
         navigationOptions.appendChild(
           routeBar
+        );
+        updateVoiceGuidance(
+          activeNavigationRoute,
+          longitude,
+          latitude,
+          heading,
+          routeBar.textContent
         );
 
         return;
@@ -775,7 +952,10 @@
           routeBar.addEventListener(
             "click",
             () => {
-              activeNavigationRoute = route;
+              if (activeNavigationRoute.id !== route.id) {
+                cancelVoiceGuidance();
+                activeNavigationRoute = route;
+              }
               updateNavigationSummary(
                 route,
                 lastNearestRoute
@@ -791,7 +971,24 @@
           navigationOptions.appendChild(
             routeBar
           );
+
+          if (route.id === activeNavigationRoute.id) {
+            activeVoiceInstruction = routeBar.textContent;
+          }
         }
+      );
+
+      updateVoiceGuidance(
+        activeNavigationRoute,
+        longitude,
+        latitude,
+        heading,
+        activeVoiceInstruction || formatNextStop(
+          activeNavigationRoute,
+          longitude,
+          latitude,
+          heading
+        )
       );
     }
 
