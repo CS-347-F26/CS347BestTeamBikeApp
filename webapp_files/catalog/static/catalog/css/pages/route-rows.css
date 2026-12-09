@@ -60,5 +60,5 @@ main {
   min-height: 5.5rem;
   max-height: 8rem;  /* ...but never balloon when there are only a few routes */
   background-color: var(--route-bg, #fff);
-  border-bottom: 1px solid rgb(8 76 97 / 0.2);
+  border-bottom: 1px solid rgb(6 63 81 / 0.2);
 }

@@ -26,7 +26,7 @@ main {
   padding: 1.75rem 1.25rem 1.25rem;
   border-radius: 1rem;
   background-color: #fff;
-  box-shadow: 0 4px 16px rgb(8 76 97 / 0.12);
+  box-shadow: 0 4px 16px rgb(6 63 81 / 0.12);
 }
 
 .auth-title {
@@ -39,7 +39,7 @@ main {
 
 .auth-subtitle {
   margin-bottom: 1.5rem;
-  color: var(--color-secondary);  /* slate on white: 5.5:1 */
+  color: var(--color-secondary);  /* slate on white: 8.4:1 */
   text-align: center;
 }
 
@@ -145,12 +145,12 @@ main {
 .auth-submit:hover,
 .auth-submit:active {
   color: #fff;
-  background-color: #063a4a;  /* slightly darker teal */
+  background-color: #042e3b;  /* slightly darker teal */
 }
 
 .auth-submit:focus-visible,
 .password-toggle:focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -170,7 +170,7 @@ main {
 /* Sign-up page: the rules under a field (e.g. password requirements). */
 .auth-help {
   margin-top: 0.4rem;
-  color: var(--color-secondary);  /* slate on white: 5.5:1 */
+  color: var(--color-secondary);  /* slate on white: 8.4:1 */
   font-size: 0.875rem;
   line-height: 1.45;
 }
@@ -229,6 +229,6 @@ main {
 }
 
 .auth-secondary:focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
