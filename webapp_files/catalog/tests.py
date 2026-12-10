@@ -219,6 +219,8 @@ class MapViewTests(TestCase):
         self.assertContains(response, 'id="voice-guidance-toggle"')
         self.assertContains(response, 'aria-pressed="true"')
         self.assertContains(response, ">🔈</button>")
+        self.assertContains(response, 'id="navigation-alternates"')
+        self.assertNotContains(response, 'id="navigation-summary"')
         self.assertContains(response, "Route glossary")
         self.assertContains(response, "min-height: 360px")
         self.assertContains(response, "tiles.openfreemap.org/styles/liberty")
