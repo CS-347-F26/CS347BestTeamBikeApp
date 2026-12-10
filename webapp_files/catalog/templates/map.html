@@ -21,6 +21,7 @@
   <header class="map-intro">
     <h1>{% translate "Bike Transit Map" %}</h1>
     <p>{% translate "Explore bike routes and locations around Harrisonburg, Virginia." %}</p>
+    <p><strong>Click on a route or waypoint to get started, and press "Go" to being navigation!</strong></p>
   </header>
 
   <div id="navigation-ui" hidden>
@@ -62,14 +63,6 @@
   ></div>
   <p id="map-error" class="map-attribution" role="status" hidden>
     {% translate "The map tiles could not be loaded. Please try again later." %}
-  </p>
-  <p class="map-attribution">
-    {% blocktranslate trimmed %}
-    Map data by <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>,
-    <a href="https://openmaptiles.org/">OpenMapTiles</a>, and
-    <a href="https://openfreemap.org/">OpenFreeMap</a>.
-    Harrisonburg routes and named waypoints are shown on the map.
-    {% endblocktranslate %}
   </p>
   <section class="route-glossary" aria-labelledby="route-glossary-title">
     <h2 id="route-glossary-title">{% translate "Route glossary" %}</h2>
