@@ -310,6 +310,10 @@ body.navigation-mode {
   font-size: 0.875rem;
 }
 
+.centered-text {
+  text-align: center;
+}
+
 .route-glossary {
   margin-top: 1.5rem;
 }
