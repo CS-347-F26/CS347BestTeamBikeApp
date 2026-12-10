@@ -83,12 +83,6 @@
                         </li>
                         {% endif %}
                         <li class="nav-item">
-                            {% if name == 'location-list' or name == 'location-detail' %}<a class="nav-link active" aria-current="page"{% else %}<a class="nav-link"{% endif %} href="{% url 'location-list' %}">{% translate "Locations" %}</a>
-                        </li>
-                        <li class="nav-item">
-                            {% if name == 'trip-new' %}<a class="nav-link active" aria-current="page"{% else %}<a class="nav-link"{% endif %} href="{% url 'trip-new' %}">{% translate "Plan a trip" %}</a>
-                        </li>
-                        <li class="nav-item">
                             {% if name == 'help' %}<a class="nav-link active" aria-current="page"{% else %}<a class="nav-link"{% endif %} href="{% url 'help' %}">{% translate "Help" %}</a>
                         </li>
                         <li class="nav-item">
