@@ -1,7 +1,7 @@
 {% extends "base_generic.html" %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}Sign up{% endblock %}
+{% block title %}{% translate "Sign up" %}{% endblock %}
 
 {% block page_css %}
   <link rel="stylesheet" href="{% static 'catalog/css/pages/auth.css' %}">
@@ -9,8 +9,8 @@
 
 {% block content %}
   <section class="auth-card" aria-labelledby="signup-title">
-    <h1 id="signup-title" class="auth-title">Create your account</h1>
-    <p class="auth-subtitle">Join BikeWay to save routes and share feedback.</p>
+    <h1 id="signup-title" class="auth-title">{% translate "Create your account" %}</h1>
+    <p class="auth-subtitle">{% translate "Join BikeWay to save routes and share feedback." %}</p>
 
     {% if form.non_field_errors %}
       <div class="auth-error" role="alert">
@@ -29,7 +29,7 @@
               {{ field }}
               {# Hidden until password-toggle.js runs, so it never shows without JavaScript. #}
               <button type="button" class="password-toggle" aria-controls="{{ field.id_for_label }}"
-                aria-pressed="false" hidden>Show</button>
+                aria-pressed="false" hidden>{% translate "Show" %}</button>
             </div>
           {% else %}
             {{ field }}
@@ -43,11 +43,11 @@
         </div>
       {% endfor %}
 
-      <button type="submit" class="auth-submit">Create account</button>
+      <button type="submit" class="auth-submit">{% translate "Create account" %}</button>
     </form>
 
     <p class="auth-switch">
-      Already have an account? <a href="{% url 'login' %}">Log in</a>
+      {% translate "Already have an account?" %} <a href="{% url 'login' %}">{% translate "Log in" %}</a>
     </p>
   </section>
 

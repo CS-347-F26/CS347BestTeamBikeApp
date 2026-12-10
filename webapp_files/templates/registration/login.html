@@ -1,7 +1,7 @@
 {% extends "base_generic.html" %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}Log in{% endblock %}
+{% block title %}{% translate "Log in" %}{% endblock %}
 
 {% block page_css %}
   <link rel="stylesheet" href="{% static 'catalog/css/pages/auth.css' %}">
@@ -9,13 +9,13 @@
 
 {% block content %}
   <section class="auth-card" aria-labelledby="login-title">
-    <h1 id="login-title" class="auth-title">Welcome back</h1>
-    <p class="auth-subtitle">Log in to save routes and share feedback.</p>
+    <h1 id="login-title" class="auth-title">{% translate "Welcome back" %}</h1>
+    <p class="auth-subtitle">{% translate "Log in to save routes and share feedback." %}</p>
 
     {% if form.errors %}
       {# The fields point at this message with aria-describedby (see StyledAuthenticationForm). #}
       <div id="login-error" class="auth-error" role="alert">
-        Your username and password didn't match. Please try again.
+        {% translate "Your username and password didn't match. Please try again." %}
       </div>
     {% endif %}
 
@@ -33,16 +33,16 @@
           {{ form.password }}
           {# Hidden until the script below runs, so it never shows without JavaScript. #}
           <button type="button" class="password-toggle" aria-controls="{{ form.password.id_for_label }}"
-            aria-pressed="false" hidden>Show</button>
+            aria-pressed="false" hidden>{% translate "Show" %}</button>
         </div>
       </div>
 
       <input type="hidden" name="next" value="{{ next }}">
-      <button type="submit" class="auth-submit">Log in</button>
+      <button type="submit" class="auth-submit">{% translate "Log in" %}</button>
     </form>
 
     <p class="auth-switch">
-      New to BikeWay? <a href="{% url 'signup' %}">Create an account</a>
+      {% translate "New to BikeWay?" %} <a href="{% url 'signup' %}">{% translate "Create an account" %}</a>
     </p>
   </section>
 

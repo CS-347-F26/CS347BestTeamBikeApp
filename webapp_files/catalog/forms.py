@@ -4,6 +4,11 @@ import re
 from django import forms
 from django.conf import settings
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.utils.text import format_lazy
+from django.utils.translation import gettext
+# gettext_lazy (as _) for text set when the module loads (labels, help text):
+# it is translated later, per request, into the rider's language (claim I170).
+from django.utils.translation import gettext_lazy as _
 
 from .models import FEEDBACK_TEXT_MAX_LENGTH, RouteFeedback, User
 from .route_import import SUPPORTED_COLORS, RouteImportError, parse_route_file
@@ -31,7 +36,7 @@ class ProfileForm(forms.ModelForm):
             ),
         }
         labels = {
-            "location_sharing_enabled": "Show my location on the map",
+            "location_sharing_enabled": _("Show my location on the map"),
         }
 
 
@@ -59,18 +64,18 @@ class RouteSearchForm(forms.Form):
     makes the form invalid, and the view then just shows every route instead
     of crashing."""
 
-    q = forms.CharField(label="Search routes", required=False, max_length=100)
+    q = forms.CharField(label=_("Search routes"), required=False, max_length=100)
     # Which route fields the search text is matched against. None checked
     # means both (see RouteListView.get_queryset).
     search_in = forms.MultipleChoiceField(
-        label="Search in",
-        choices=[("name", "Name"), ("color", "Color")],
+        label=_("Search in"),
+        choices=[("name", _("Name")), ("color", _("Color"))],
         required=False,
         widget=forms.CheckboxSelectMultiple,
     )
-    official = forms.BooleanField(label="Official routes only", required=False)
+    official = forms.BooleanField(label=_("Official routes only"), required=False)
     comfort = forms.TypedChoiceField(
-        label="Minimum comfort",
+        label=_("Minimum comfort"),
         choices=[(n, str(n)) for n in range(1, 6)],
         coerce=int,
         required=False,
@@ -113,31 +118,34 @@ class RouteFeedbackForm(forms.ModelForm):
     browser can send anything. The model's validators run as well."""
 
     comfort_rating = forms.TypedChoiceField(
-        label="Comfort rating",
+        label=_("Comfort rating"),
         choices=[(n, str(n)) for n in range(1, 6)],
         coerce=int,
         widget=forms.RadioSelect,
         error_messages={
-            "required": "Pick a comfort rating from 1 to 5.",
+            "required": _("Pick a comfort rating from 1 to 5."),
             # A tampered value such as 6 or "abc".
-            "invalid_choice": "Pick a comfort rating from 1 to 5.",
+            "invalid_choice": _("Pick a comfort rating from 1 to 5."),
         },
     )
     text = forms.CharField(
-        label="Comments",
+        label=_("Comments"),
         required=False,
         max_length=FEEDBACK_TEXT_MAX_LENGTH,
-        help_text=f"Up to {FEEDBACK_TEXT_MAX_LENGTH} characters. No links or HTML.",
+        help_text=format_lazy(
+            _("Up to {max} characters. No links or HTML."), max=FEEDBACK_TEXT_MAX_LENGTH
+        ),
         widget=forms.Textarea(
             attrs={
                 "rows": 5,
-                "placeholder": "What felt safe or unsafe? Busy roads, bike lanes, hills…",
+                "placeholder": _("What felt safe or unsafe? Busy roads, bike lanes, hills…"),
                 "aria-describedby": "text-help",
             }
         ),
         error_messages={
-            "max_length": (
-                f"Keep comments to {FEEDBACK_TEXT_MAX_LENGTH} characters or "
+            # Django fills in limit_value (the maximum) and show_value.
+            "max_length": _(
+                "Keep comments to %(limit_value)d characters or "
                 "fewer (yours has %(show_value)d)."
             ),
         },
@@ -152,11 +160,11 @@ class RouteFeedbackForm(forms.ModelForm):
         text = self.cleaned_data["text"]  # already stripped and length-checked
         if HTML_OR_SCRIPT_RE.search(text):
             raise forms.ValidationError(
-                "Comments can't include HTML or code.", code="contains_html"
+                gettext("Comments can't include HTML or code."), code="contains_html"
             )
         if LINK_RE.search(text):
             raise forms.ValidationError(
-                "Please don't include links in your comments.", code="contains_link"
+                gettext("Please don't include links in your comments."), code="contains_link"
             )
         return text
 
@@ -178,8 +186,8 @@ class RouteImportForm(forms.Form):
     MAX_BYTES = 1_000_000  # 1 MB is far more than a hand-drawn route needs
 
     file = forms.FileField(
-        label="Route file",
-        help_text="A .geojson or .json file, e.g. from geojson.io (Save → GeoJSON).",
+        label=_("Route file"),
+        help_text=_("A .geojson or .json file, e.g. from geojson.io (Save → GeoJSON)."),
         widget=forms.ClearableFileInput(
             attrs={
                 "accept": ".geojson,.json,application/geo+json,application/json",
@@ -188,18 +196,18 @@ class RouteImportForm(forms.Form):
         ),
     )
     name = forms.CharField(
-        label="Route name",
+        label=_("Route name"),
         required=False,
         max_length=100,
-        help_text="Overrides the name in the file when provided.",
+        help_text=_("Overrides the name in the file when provided."),
         widget=forms.TextInput(attrs={"class": "form-control"}),
     )
     color = forms.ChoiceField(
-        label="Color",
+        label=_("Color"),
         required=False,
-        choices=[("", "Use the file's color")]
+        choices=[("", _("Use the file's color"))]
         + [(color, color.title()) for color in SUPPORTED_COLORS],
-        help_text="Overrides the file's color when provided.",
+        help_text=_("Overrides the file's color when provided."),
         widget=forms.Select(attrs={"class": "form-select"}),
     )
 
@@ -207,14 +215,16 @@ class RouteImportForm(forms.Form):
         """Check the size and turn the upload into JSON data."""
         upload = self.cleaned_data["file"]
         if upload.size > self.MAX_BYTES:
-            raise forms.ValidationError("That file is too big (the limit is 1 MB).")
+            raise forms.ValidationError(gettext("That file is too big (the limit is 1 MB)."))
         try:
             # utf-8-sig also accepts files saved with a byte-order mark.
             return json.loads(upload.read().decode("utf-8-sig"))
         except (UnicodeDecodeError, ValueError):
             raise forms.ValidationError(
-                "That file isn't valid JSON. Export it from geojson.io with "
-                "Save → GeoJSON."
+                gettext(
+                    "That file isn't valid JSON. Export it from geojson.io with "
+                    "Save → GeoJSON."
+                )
             )
 
     def __init__(self, *args, route=None, **kwargs):
@@ -225,10 +235,10 @@ class RouteImportForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.route = route
         if route is not None:
-            self.fields["name"].help_text = (
+            self.fields["name"].help_text = gettext(
                 "Leave blank to keep the file's or current name."
             )
-            self.fields["color"].choices = [("", "Use the file's or current color")] + [
+            self.fields["color"].choices = [("", gettext("Use the file's or current color"))] + [
                 (color, color.title()) for color in SUPPORTED_COLORS
             ]
 
@@ -250,7 +260,7 @@ class RouteImportForm(forms.Form):
                     override_color=cleaned.get("color", ""),
                     # Only routes inside this city's area (see settings.py).
                     bounds=settings.ROUTE_AREA_BOUNDS,
-                    area_name=settings.ROUTE_AREA_NAME,
+                    area_name=gettext(settings.ROUTE_AREA_NAME),
                 )
             except RouteImportError as error:
                 self.add_error("file", str(error))
@@ -258,8 +268,11 @@ class RouteImportForm(forms.Form):
             if self.route is not None and len(result.routes) != 1:
                 self.add_error(
                     "file",
-                    f"To update a route, upload a file with one line "
-                    f"(this one has {len(result.routes)}).",
+                    gettext(
+                        "To update a route, upload a file with one line "
+                        "(this one has %(count)d)."
+                    )
+                    % {"count": len(result.routes)},
                 )
                 return cleaned
             cleaned["parsed"] = result

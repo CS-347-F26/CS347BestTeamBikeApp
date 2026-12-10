@@ -1,5 +1,5 @@
 {% extends "base_generic.html" %}
-{% load static %}
+{% load static i18n %}
 
 {% block title %}{{ route.name }}{% endblock %}
 
@@ -10,25 +10,25 @@
 {% block content %}
   <h1>{{ route.name }}</h1>
 
-  <p><strong>Color:</strong> {{ route.color }}</p>
+  <p><strong>{% translate "Color:" %}</strong> {{ route.color }}</p>
   <p>
-    <strong>Route type:</strong> {{ route.get_route_type_display }}
+    <strong>{% translate "Route type:" %}</strong> {{ route.get_route_type_display }}
     {% if route.parent_route %}
-      (part of <a href="{{ route.parent_route.get_absolute_url }}">{{ route.parent_route.name }}</a>)
+      ({% blocktranslate trimmed with parent_url=route.parent_route.get_absolute_url parent_name=route.parent_route.name %}part of <a href="{{ parent_url }}">{{ parent_name }}</a>{% endblocktranslate %})
     {% endif %}
   </p>
-  <p><strong>Route status:</strong> {% if route.is_official %}Official{% else %}User-made{% if route.created_by %} · Added by {{ route.created_by.username }}{% endif %}{% endif %}</p>
+  <p><strong>{% translate "Route status:" %}</strong> {% if route.is_official %}{% translate "Official" %}{% else %}{% translate "User-made" %}{% if route.created_by %} · {% blocktranslate trimmed with username=route.created_by.username %}Added by {{ username }}{% endblocktranslate %}{% endif %}{% endif %}</p>
   {% if route.created_by_id and route.created_by_id == user.pk %}
     {# Only the rider who imported this route can change or delete it. #}
     <p>
-      <a href="{% url 'route-edit' route.pk %}">Update with a new file</a>
-      · <a href="{% url 'route-delete' route.pk %}">Delete route</a>
+      <a href="{% url 'route-edit' route.pk %}">{% translate "Update with a new file" %}</a>
+      · <a href="{% url 'route-delete' route.pk %}">{% translate "Delete route" %}</a>
     </p>
   {% endif %}
 
   <section class="rd-comments" aria-labelledby="rd-comments-title">
     <header class="rd-comments-header">
-      <h2 id="rd-comments-title">Comments</h2>
+      <h2 id="rd-comments-title">{% translate "Comments" %}</h2>
       <span class="rd-comment-count">{{ route_feedback|length }}</span>
     </header>
     {% for feedback in route_feedback %}
@@ -37,31 +37,31 @@
           <strong class="rd-comment-author">{{ feedback.user.username }}</strong>
           <time datetime="{{ feedback.created_at|date:'c' }}">{{ feedback.created_at|date:"M j, Y" }}</time>
         </header>
-        <p class="rd-comment-rating">Comfort rating: {{ feedback.comfort_rating }}/5</p>
+        <p class="rd-comment-rating">{% blocktranslate trimmed with rating=feedback.comfort_rating %}Comfort rating: {{ rating }}/5{% endblocktranslate %}</p>
         <p class="rd-comment-text">{{ feedback.text|linebreaksbr }}</p>
       </article>
     {% empty %}
-      <p class="rd-comments-empty">No written comments for this route yet.</p>
+      <p class="rd-comments-empty">{% translate "No written comments for this route yet." %}</p>
     {% endfor %}
   </section>
 
-  
-  <h2>Waypoints</h2>
+
+  <h2>{% translate "Waypoints" %}</h2>
   <ol>
     {% for route_waypoint in route.route_waypoints.all %}
       <li>
         {% if route_waypoint.waypoint.name %}
           {{ route_waypoint.waypoint.name }}
         {% else %}
-          Waypoint
+          {% translate "Waypoint" %}
         {% endif %}
         ({{ route_waypoint.waypoint.latitude }}, {{ route_waypoint.waypoint.longitude }})
       </li>
     {% empty %}
-      <li>No waypoints have been added to this route.</li>
+      <li>{% translate "No waypoints have been added to this route." %}</li>
     {% endfor %}
   </ol>
 
-  <p><a href="{% url 'feedback-form' route.pk %}">Give feedback on this route</a></p>
-  <p><a href="{% url 'route-export' route.pk %}" download>Download as JSON</a></p>
+  <p><a href="{% url 'feedback-form' route.pk %}">{% translate "Give feedback on this route" %}</a></p>
+  <p><a href="{% url 'route-export' route.pk %}" download>{% translate "Download as JSON" %}</a></p>
 {% endblock %}

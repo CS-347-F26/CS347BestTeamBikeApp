@@ -67,14 +67,14 @@ if (toggle) {
     toggle.hidden = false;
     toggle.disabled = false;
     toggle.setAttribute("aria-pressed", String(isOn));
-    toggle.textContent = isOn ? "Turn off notifications" : "Turn on notifications";
+    toggle.textContent = isOn ? gettext("Turn off notifications") : gettext("Turn on notifications");
     toggle.classList.toggle("pf-btn--primary", !isOn);
     toggle.classList.toggle("pf-btn--outline", isOn);
     status.textContent =
       message ||
       (isOn
-        ? "Notifications are on for this device."
-        : "Get a reminder to rate your ride, and a nudge if you haven't ridden in a while.");
+        ? gettext("Notifications are on for this device.")
+        : gettext("Get a reminder to rate your ride, and a nudge if you haven't ridden in a while."));
   }
 
   async function currentSubscription() {
@@ -85,7 +85,7 @@ if (toggle) {
   async function turnOn() {
     const permission = await Notification.requestPermission();
     if (permission !== "granted") {
-      show(false, "Notifications are blocked. Allow them for this site in your browser settings, then try again.");
+      show(false, gettext("Notifications are blocked. Allow them for this site in your browser settings, then try again."));
       return;
     }
     const registration = await navigator.serviceWorker.ready;
@@ -111,12 +111,12 @@ if (toggle) {
     if (!supported) {
       const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent);
       status.textContent = isIos
-        ? "On iPhone, add BikeWay to your Home Screen (Share, then Add to Home Screen) and open it from there to turn on notifications."
-        : "This browser can't show notifications.";
+        ? gettext("On iPhone, add BikeWay to your Home Screen (Share, then Add to Home Screen) and open it from there to turn on notifications.")
+        : gettext("This browser can't show notifications.");
       return;
     }
     if (Notification.permission === "denied") {
-      show(false, "Notifications are blocked. Allow them for this site in your browser settings.");
+      show(false, gettext("Notifications are blocked. Allow them for this site in your browser settings."));
       return;
     }
     const subscription = await currentSubscription();
@@ -134,11 +134,11 @@ if (toggle) {
     try {
       await (isOn ? turnOff() : turnOn());
     } catch (error) {
-      show(isOn, "Something went wrong. Please try again.");
+      show(isOn, gettext("Something went wrong. Please try again."));
     }
   });
 
   init().catch(() => {
-    status.textContent = "Notifications couldn't be set up in this browser.";
+    status.textContent = gettext("Notifications couldn't be set up in this browser.");
   });
 }

@@ -9,6 +9,7 @@ from django.core.validators import (
 from django.db import models
 from django.db.models import Q
 from django.urls import reverse
+from django.utils.translation import gettext_lazy as _
 
 # Models follow the team whiteboard (bookkeeping/images/DataModel.jpeg).
 # Every model gets Django's automatic integer `id` primary key, which covers
@@ -80,8 +81,8 @@ class Route(models.Model):
     available as `route.comments`."""
 
     class Type(models.TextChoices):
-        MAIN = "main", "Main route"
-        SUBROUTE = "subroute", "Subroute"
+        MAIN = "main", _("Main route")
+        SUBROUTE = "subroute", _("Subroute")
 
     # Fields
     name = models.CharField(max_length=100)

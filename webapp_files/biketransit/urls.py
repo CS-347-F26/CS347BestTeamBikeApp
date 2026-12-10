@@ -7,6 +7,8 @@ in catalog/urls.py.
 
     /admin/         Django admin site
     /accounts/      Login, logout and password pages (Django's built-in auth)
+    /i18n/setlang/  Language picker (Django's set_language view)
+    /jsi18n/        Translated strings for JavaScript (claim I170)
     /               Landing page and root-level Bike Transit URLs
     /home/          Bike Transit app home (catalog.views.index)
 
@@ -25,12 +27,22 @@ from django.conf import settings
 from django.conf.urls.static import static
 
 from django.contrib.auth import views as auth_views
+from django.views.i18n import JavaScriptCatalog
 
 from catalog.forms import StyledAuthenticationForm
 from catalog import views as catalog_views
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+]
+
+# Internationalization (claim I170). i18n/setlang/ is Django's set_language
+# view: the Menu's language picker POSTs here and it saves the choice in the
+# django_language cookie. jsi18n/ serves the Spanish (etc.) strings for our
+# JavaScript as gettext()/interpolate() functions.
+urlpatterns += [
+    path("i18n/", include("django.conf.urls.i18n")),
+    path("jsi18n/", JavaScriptCatalog.as_view(), name="javascript-catalog"),
 ]
 
 # Login, logout and password change/reset pages from Django's auth app.

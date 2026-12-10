@@ -1,0 +1,1140 @@
+# Spanish (es) Translations for the BikeWay templates and Python code (claim I170).
+# Edit a msgstr, then run: uv run python manage.py compile_translations
+# See locale/README.md.
+msgid ""
+msgstr ""
+"Project-Id-Version: BikeWay\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: biketransit/settings.py:63
+msgid "the Harrisonburg area"
+msgstr "el área de Harrisonburg"
+
+#: biketransit/settings.py:173
+msgid "English"
+msgstr "Inglés"
+
+#: biketransit/settings.py:174
+msgid "Spanish"
+msgstr "Español"
+
+#: catalog/forms.py:39
+msgid "Show my location on the map"
+msgstr "Mostrar mi ubicación en el mapa"
+
+#: catalog/forms.py:67
+msgid "Search routes"
+msgstr "Buscar rutas"
+
+#: catalog/forms.py:71
+msgid "Search in"
+msgstr "Buscar en"
+
+#: catalog/forms.py:72
+msgid "Name"
+msgstr "Nombre"
+
+#: catalog/forms.py:76
+msgid "Official routes only"
+msgstr "Solo rutas oficiales"
+
+#: catalog/forms.py:78
+msgid "Minimum comfort"
+msgstr "Comodidad mínima"
+
+#: catalog/forms.py:121 catalog/templates/route_selection.html:106 catalog/templates/route_selection.html:114 catalog/templates/route_selection.html:122 catalog/templates/route_selection.html:130 catalog/templates/route_selection.html:138 catalog/templates/route_selection.html:146 catalog/templates/route_selection.html:88
+msgid "Comfort rating"
+msgstr "Nivel de comodidad"
+
+#: catalog/forms.py:126 catalog/forms.py:128
+msgid "Pick a comfort rating from 1 to 5."
+msgstr "Elige un nivel de comodidad del 1 al 5."
+
+#: catalog/forms.py:132 catalog/templates/route_detail.html:31 catalog/templates/route_selection.html:109 catalog/templates/route_selection.html:117 catalog/templates/route_selection.html:125 catalog/templates/route_selection.html:133 catalog/templates/route_selection.html:141 catalog/templates/route_selection.html:149 catalog/templates/route_selection.html:91
+msgid "Comments"
+msgstr "Comentarios"
+
+#: catalog/forms.py:136
+#, python-brace-format
+msgid "Up to {max} characters. No links or HTML."
+msgstr "Hasta {max} caracteres. Sin enlaces ni HTML."
+
+#: catalog/forms.py:141
+msgid "What felt safe or unsafe? Busy roads, bike lanes, hills…"
+msgstr "¿Qué te pareció seguro o inseguro? Calles con mucho tráfico, ciclovías, cuestas…"
+
+#: catalog/forms.py:147
+#, python-format
+msgid "Keep comments to %(limit_value)d characters or fewer (yours has %(show_value)d)."
+msgstr "Los comentarios pueden tener hasta %(limit_value)d caracteres (el tuyo tiene %(show_value)d)."
+
+#: catalog/forms.py:163
+msgid "Comments can't include HTML or code."
+msgstr "Los comentarios no pueden incluir HTML ni código."
+
+#: catalog/forms.py:167
+msgid "Please don't include links in your comments."
+msgstr "Por favor, no incluyas enlaces en tus comentarios."
+
+#: catalog/forms.py:189
+msgid "Route file"
+msgstr "Archivo de la ruta"
+
+#: catalog/forms.py:190
+msgid "A .geojson or .json file, e.g. from geojson.io (Save → GeoJSON)."
+msgstr "Un archivo .geojson o .json, por ejemplo de geojson.io (Save → GeoJSON)."
+
+#: catalog/forms.py:199
+msgid "Route name"
+msgstr "Nombre de la ruta"
+
+#: catalog/forms.py:202
+msgid "Overrides the name in the file when provided."
+msgstr "Si lo escribes, reemplaza el nombre que trae el archivo."
+
+#: catalog/forms.py:206 catalog/forms.py:72
+msgid "Color"
+msgstr "Color"
+
+#: catalog/forms.py:208
+msgid "Use the file's color"
+msgstr "Usar el color del archivo"
+
+#: catalog/forms.py:210
+msgid "Overrides the file's color when provided."
+msgstr "Si lo eliges, reemplaza el color que trae el archivo."
+
+#: catalog/forms.py:218
+msgid "That file is too big (the limit is 1 MB)."
+msgstr "Ese archivo es demasiado grande (el límite es 1 MB)."
+
+#: catalog/forms.py:224
+msgid "That file isn't valid JSON. Export it from geojson.io with Save → GeoJSON."
+msgstr "Ese archivo no es un JSON válido. Expórtalo desde geojson.io con Save → GeoJSON."
+
+#: catalog/forms.py:238
+msgid "Leave blank to keep the file's or current name."
+msgstr "Déjalo vacío para conservar el nombre del archivo o el actual."
+
+#: catalog/forms.py:241
+msgid "Use the file's or current color"
+msgstr "Usar el color del archivo o el actual"
+
+#: catalog/forms.py:271
+#, python-format
+msgid "To update a route, upload a file with one line (this one has %(count)d)."
+msgstr "Para actualizar una ruta, sube un archivo con una sola línea (este tiene %(count)d)."
+
+#: catalog/models.py:84
+msgid "Main route"
+msgstr "Ruta principal"
+
+#: catalog/models.py:85
+msgid "Subroute"
+msgstr "Subruta"
+
+#: catalog/route_import.py:101
+#, python-format
+msgid "Route “%(name)s”"
+msgstr "La ruta “%(name)s”"
+
+#: catalog/route_import.py:103
+#, python-format
+msgid "Line %(number)d"
+msgstr "La línea %(number)d"
+
+#: catalog/route_import.py:120
+#, python-format
+msgid "%(where)s has no color. Pick a color on the form, or add \"color\": \"red\" (for example) to its properties."
+msgstr "%(where)s no tiene color. Elige un color en el formulario o agrega \"color\": \"red\" (por ejemplo) a sus propiedades."
+
+#: catalog/route_import.py:128
+#, python-format
+msgid "%(where)s uses the color “%(color)s”, which the app doesn't support. Use one of: %(colors)s."
+msgstr "%(where)s usa el color “%(color)s”, que la app no admite. Usa uno de estos: %(colors)s."
+
+#: catalog/route_import.py:154
+msgid "The file has no route lines. In geojson.io, draw a line (not a point or shape) and save it as GeoJSON."
+msgstr "El archivo no tiene líneas de ruta. En geojson.io, dibuja una línea (no un punto ni una figura) y guárdala como GeoJSON."
+
+#: catalog/route_import.py:169
+msgid "Imported route"
+msgstr "Ruta importada"
+
+#: catalog/route_import.py:261
+msgid "The file's list should contain objects."
+msgstr "La lista del archivo debe contener objetos."
+
+#: catalog/route_import.py:265
+msgid "The file isn't a GeoJSON object."
+msgstr "El archivo no es un objeto GeoJSON."
+
+#: catalog/route_import.py:271
+msgid "“features” should be a list."
+msgstr "“features” debe ser una lista."
+
+#: catalog/route_import.py:278
+msgid "The file isn't GeoJSON. Export it from geojson.io with Save → GeoJSON."
+msgstr "El archivo no es GeoJSON. Expórtalo desde geojson.io con Save → GeoJSON."
+
+#: catalog/route_import.py:286
+#, python-format
+msgid "%(where)s has no coordinates."
+msgstr "%(where)s no tiene coordenadas."
+
+#: catalog/route_import.py:297
+#, python-format
+msgid "%(where)s, point %(number)d isn't [longitude, latitude]."
+msgstr "%(where)s, punto %(number)d: no es [longitud, latitud]."
+
+#: catalog/route_import.py:306
+#, python-format
+msgid "%(where)s, point %(number)d has a non-number value."
+msgstr "%(where)s, punto %(number)d: tiene un valor que no es un número."
+
+#: catalog/route_import.py:316
+#, python-format
+msgid "%(where)s, point %(number)d is off the map (%(longitude)s, %(latitude)s). GeoJSON lists longitude first, then latitude."
+msgstr "%(where)s, punto %(number)d: está fuera del mapa (%(longitude)s, %(latitude)s). GeoJSON pone primero la longitud y después la latitud."
+
+#: catalog/route_import.py:328
+#, python-format
+msgid "%(where)s needs at least 2 points."
+msgstr "%(where)s necesita al menos 2 puntos."
+
+#: catalog/route_import.py:345
+#, python-format
+msgid "%(where)s goes outside %(area)s: %(count)d of its %(total)d points is out, starting with point %(number)d (%(longitude)s, %(latitude)s). Only routes in %(area)s can be imported."
+msgid_plural "%(where)s goes outside %(area)s: %(count)d of its %(total)d points are out, starting with point %(number)d (%(longitude)s, %(latitude)s). Only routes in %(area)s can be imported."
+msgstr[0] "%(where)s sale de %(area)s: %(count)d de sus %(total)d puntos está fuera, empezando por el punto %(number)d (%(longitude)s, %(latitude)s). Solo se pueden importar rutas dentro de %(area)s."
+msgstr[1] "%(where)s sale de %(area)s: %(count)d de sus %(total)d puntos están fuera, empezando por el punto %(number)d (%(longitude)s, %(latitude)s). Solo se pueden importar rutas dentro de %(area)s."
+
+#: catalog/templates/base_generic.html:48
+msgid "Skip to main content"
+msgstr "Saltar al contenido principal"
+
+#: catalog/templates/base_generic.html:55
+msgid "Main"
+msgstr "Principal"
+
+#: catalog/templates/base_generic.html:59 catalog/templates/base_generic.html:63
+msgid "Menu"
+msgstr "Menú"
+
+#: catalog/templates/base_generic.html:64
+msgid "Close menu"
+msgstr "Cerrar menú"
+
+#: catalog/templates/base_generic.html:162 catalog/templates/base_generic.html:72
+msgid "Home"
+msgstr "Inicio"
+
+#: catalog/templates/base_generic.html:166 catalog/templates/base_generic.html:75 catalog/templates/map.html:4
+msgid "Map"
+msgstr "Mapa"
+
+#: catalog/templates/base_generic.html:170 catalog/templates/base_generic.html:78 catalog/templates/route_selection.html:13 catalog/templates/route_selection.html:4
+msgid "Routes"
+msgstr "Rutas"
+
+#: catalog/templates/base_generic.html:82 catalog/templates/help.html:114 catalog/templates/route_import.html:13 catalog/templates/route_import.html:4 catalog/templates/route_selection.html:15
+msgid "Import a route"
+msgstr "Importar una ruta"
+
+#: catalog/templates/base_generic.html:86 catalog/templates/location_list.html:4 catalog/templates/location_list.html:7
+msgid "Locations"
+msgstr "Lugares"
+
+#: catalog/templates/base_generic.html:89
+msgid "Plan a trip"
+msgstr "Planear un viaje"
+
+#: catalog/templates/base_generic.html:92
+msgid "Help"
+msgstr "Ayuda"
+
+#: catalog/templates/base_generic.html:95 catalog/templates/feedback_form.html:5 catalog/templates/feedback_route_selection.html:13 catalog/templates/feedback_route_selection.html:4
+msgid "Feedback"
+msgstr "Opiniones"
+
+#: catalog/templates/base_generic.html:175 catalog/templates/base_generic.html:99
+msgid "Profile"
+msgstr "Perfil"
+
+#: catalog/templates/base_generic.html:104 catalog/templates/profile.html:138
+msgid "Log out"
+msgstr "Cerrar sesión"
+
+#: catalog/templates/base_generic.html:110 catalog/templates/base_generic.html:179 templates/registration/login.html:4 templates/registration/login.html:41 templates/registration/signup.html:50
+msgid "Log in"
+msgstr "Iniciar sesión"
+
+#: catalog/templates/base_generic.html:124
+msgid "Language"
+msgstr "Idioma"
+
+#: catalog/templates/base_generic.html:133
+msgid "Change"
+msgstr "Cambiar"
+
+#: catalog/templates/base_generic.html:158
+msgid "Quick links"
+msgstr "Accesos rápidos"
+
+#: catalog/templates/feedback_form.html:16 catalog/templates/feedback_form.html:5
+msgid "Edit feedback"
+msgstr "Editar opinión"
+
+#: catalog/templates/feedback_form.html:16 catalog/templates/profile.html:75 catalog/templates/profile_feedback_list.html:34
+msgid "Give feedback"
+msgstr "Dar tu opinión"
+
+#: catalog/templates/feedback_form.html:39
+msgid "Very uncomfortable"
+msgstr "Muy incómoda"
+
+#: catalog/templates/feedback_form.html:40
+msgid "Very comfortable"
+msgstr "Muy cómoda"
+
+#: catalog/templates/feedback_form.html:42 catalog/templates/route_selection.html:69
+msgid "1 means very uncomfortable and 5 means very comfortable."
+msgstr "1 significa muy incómoda y 5 significa muy cómoda."
+
+#: catalog/templates/feedback_form.html:60 catalog/templates/profile_edit.html:31 catalog/templates/route_import.html:47
+msgid "Save changes"
+msgstr "Guardar cambios"
+
+#: catalog/templates/feedback_form.html:61 catalog/templates/profile_confirm_delete.html:25 catalog/templates/profile_edit.html:32 catalog/templates/profile_feedback_confirm_delete.html:25 catalog/templates/route_confirm_delete.html:32 catalog/templates/route_import.html:48 templates/registration/password_change_form.html:45
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: catalog/templates/feedback_form.html:63
+msgid "Submit feedback"
+msgstr "Enviar opinión"
+
+#: catalog/templates/feedback_form.html:78
+msgid "Feedback received!"
+msgstr "¡Recibimos tu opinión!"
+
+#: catalog/templates/feedback_form.html:79
+msgid "Thank you for your feedback."
+msgstr "Gracias por tu opinión."
+
+#: catalog/templates/feedback_form.html:81
+msgid "Back to routes"
+msgstr "Volver a las rutas"
+
+#: catalog/templates/feedback_form.html:82
+msgid "Close"
+msgstr "Cerrar"
+
+#: catalog/templates/feedback_form_complete_confirmation.html:4
+msgid "Thank You"
+msgstr "Gracias"
+
+#: catalog/templates/feedback_form_complete_confirmation.html:7
+msgid "Thank You for taking the time to provide feedback!"
+msgstr "¡Gracias por tomarte el tiempo de darnos tu opinión!"
+
+#: catalog/templates/feedback_form_complete_confirmation.html:9
+msgid "Your feedback has been submitted successfully."
+msgstr "Tu opinión se envió correctamente."
+
+#: catalog/templates/feedback_form_complete_confirmation.html:11
+#, python-format
+msgid "Back to %(route_name)s"
+msgstr "Volver a %(route_name)s"
+
+#: catalog/templates/feedback_form_complete_confirmation.html:12
+msgid "Return Home"
+msgstr "Volver al inicio"
+
+#: catalog/templates/feedback_form_complete_confirmation.html:14
+msgid "Give Feedback on Another Route"
+msgstr "Opinar sobre otra ruta"
+
+#: catalog/templates/feedback_route_selection.html:14
+msgid "Pick a route to tell us how it felt."
+msgstr "Elige una ruta para contarnos qué tal te fue."
+
+#: catalog/templates/feedback_route_selection.html:23 catalog/templates/feedback_route_selection.html:33 catalog/templates/feedback_route_selection.html:39 catalog/templates/feedback_route_selection.html:45 catalog/templates/feedback_route_selection.html:51 catalog/templates/feedback_route_selection.html:57 catalog/templates/feedback_route_selection.html:63
+#, python-format
+msgid "<span class=\"visually-hidden\">Give feedback on the </span><span class=\"feedback-name\">%(route_name)s</span><span class=\"visually-hidden\"> route</span>"
+msgstr "<span class=\"visually-hidden\">Dar tu opinión sobre la ruta </span><span class=\"feedback-name\">%(route_name)s</span>"
+
+#: catalog/templates/help.html:17 catalog/templates/help.html:4
+msgid "Help and Getting Started"
+msgstr "Ayuda y primeros pasos"
+
+#: catalog/templates/help.html:19
+msgid "Learn how to explore Bike Transit, find a route, and use the features that are currently available."
+msgstr "Aprende a explorar Bike Transit, encontrar una ruta y usar las funciones disponibles por ahora."
+
+#: catalog/templates/help.html:26
+msgid "Help topics"
+msgstr "Temas de ayuda"
+
+#: catalog/templates/help.html:28 catalog/templates/help.html:39
+msgid "Explore the map and navigate"
+msgstr "Explorar el mapa y navegar"
+
+#: catalog/templates/help.html:29 catalog/templates/help.html:80
+msgid "Find and compare routes"
+msgstr "Buscar y comparar rutas"
+
+#: catalog/templates/help.html:112 catalog/templates/help.html:30
+msgid "Import, export, and manage routes"
+msgstr "Importar, exportar y administrar rutas"
+
+#: catalog/templates/help.html:187 catalog/templates/help.html:31
+msgid "Share route feedback"
+msgstr "Opinar sobre una ruta"
+
+#: catalog/templates/help.html:201 catalog/templates/help.html:32
+msgid "Find locations"
+msgstr "Buscar lugares"
+
+#: catalog/templates/help.html:212 catalog/templates/help.html:33
+msgid "Accounts and installation"
+msgstr "Cuentas e instalación"
+
+#: catalog/templates/help.html:240 catalog/templates/help.html:34
+msgid "Troubleshooting and limitations"
+msgstr "Solución de problemas y limitaciones"
+
+#: catalog/templates/help.html:41
+#, python-format
+msgid "Open the <a href=\"%(map_url)s\">map</a> to explore bike routes and locations around Harrisonburg, Virginia. Solid lines are main routes; dashed subroutes use their main route's color. Use the map controls or touch gestures to zoom and pan. Select a named waypoint marker to see its name. Select a route line to see its name and comfort rating."
+msgstr "Abre el <a href=\"%(map_url)s\">mapa</a> para explorar rutas en bici y lugares de Harrisonburg, Virginia. Las líneas continuas son rutas principales; las subrutas punteadas usan el color de su ruta principal. Usa los controles del mapa o los gestos táctiles para acercar y moverte. Toca un marcador con nombre para ver su nombre. Toca la línea de una ruta para ver su nombre y su nivel de comodidad."
+
+#: catalog/templates/help.html:50
+msgid "Start a route"
+msgstr "Empezar una ruta"
+
+#: catalog/templates/help.html:52
+msgid "On the map, select the route line you want to follow."
+msgstr "En el mapa, toca la línea de la ruta que quieres seguir."
+
+#: catalog/templates/help.html:53
+msgid "Select <strong>Go</strong> in the route popup."
+msgstr "Toca <strong>Ir</strong> en la ventana de la ruta."
+
+#: catalog/templates/help.html:55
+msgid "Allow your browser to use your location. Navigation uses GPS to show your position and keep the map centered on you."
+msgstr "Permite que tu navegador use tu ubicación. La navegación usa el GPS para mostrar dónde estás y mantener el mapa centrado en ti."
+
+#: catalog/templates/help.html:61
+msgid "At connections between routes, the app may show route choices with simple cues such as Continue straight, Turn left, or Turn right. Select a choice to switch to that route. When no junction choices are shown, stay on the selected route."
+msgstr "En los cruces entre rutas, la app puede mostrar opciones con indicaciones sencillas como Sigue derecho, Gira a la izquierda o Gira a la derecha. Toca una opción para cambiarte a esa ruta. Si no aparecen opciones, sigue en la ruta elegida."
+
+#: catalog/templates/help.html:68
+msgid "Select <strong>End route</strong> when you are finished."
+msgstr "Toca <strong>Terminar ruta</strong> cuando acabes."
+
+#: catalog/templates/help.html:71
+msgid "The navigation banner shows the selected route's comfort rating and your distance from the nearest mapped route. That distance is not distance to a destination or the next turn."
+msgstr "La barra de navegación muestra el nivel de comodidad de la ruta elegida y tu distancia a la ruta más cercana del mapa. Esa distancia no es hasta un destino ni hasta la próxima vuelta."
+
+#: catalog/templates/help.html:82
+#, python-format
+msgid "Open <a href=\"%(routes_url)s\">Routes</a>."
+msgstr "Abre <a href=\"%(routes_url)s\">Rutas</a>."
+
+#: catalog/templates/help.html:84
+msgid "Enter a search term and choose whether it matches route names, colors, or both. If neither Name nor Color is checked, both are searched."
+msgstr "Escribe lo que buscas y elige si debe coincidir con el nombre de la ruta, el color o ambos. Si no marcas ni Nombre ni Color, se busca en ambos."
+
+#: catalog/templates/help.html:90
+msgid "Optionally select <strong>Official</strong> to show official routes only, or choose a comfort rating from 1 to 5 to show routes rated at least that high. A higher rating means more comfortable; a displayed rating of 0 means no rating has been set. Unrated routes are left out when a comfort rating is selected. Select the chosen rating again or use Clear to remove filters."
+msgstr "Si quieres, marca <strong>Oficial</strong> para ver solo las rutas oficiales, o elige un nivel de comodidad del 1 al 5 para ver las rutas con al menos ese nivel. Un número más alto significa más cómoda; un 0 significa que todavía no tiene nivel. Las rutas sin nivel no aparecen cuando eliges un nivel de comodidad. Toca otra vez el nivel elegido o usa Borrar para quitar los filtros."
+
+#: catalog/templates/help.html:99
+msgid "Select Search to apply your choices."
+msgstr "Toca Buscar para aplicar lo que elegiste."
+
+#: catalog/templates/help.html:102
+msgid "Select a route's <strong>Comments</strong> link to open its details, including waypoints and route information. The detail page also links to feedback, export, and (for routes you imported) update and delete actions."
+msgstr "Toca el enlace <strong>Comentarios</strong> de una ruta para ver sus detalles, como sus puntos de paso y su información. La página de detalles también tiene enlaces para opinar, exportar y (en las rutas que importaste) actualizar o eliminar."
+
+#: catalog/templates/help.html:117
+#, python-format
+msgid "<a href=\"%(login_url)s\">Sign in</a>; importing requires an account. Open Routes and select <strong>Import a route</strong>."
+msgstr "<a href=\"%(login_url)s\">Inicia sesión</a>; para importar necesitas una cuenta. Abre Rutas y toca <strong>Importar una ruta</strong>."
+
+#: catalog/templates/help.html:123
+msgid "Draw a line on <a href=\"https://geojson.io\" target=\"_blank\" rel=\"noopener\">geojson.io</a> and choose Save, then GeoJSON. Upload the resulting .geojson or .json file."
+msgstr "Dibuja una línea en <a href=\"https://geojson.io\" target=\"_blank\" rel=\"noopener\">geojson.io</a> y elige Save y luego GeoJSON. Sube el archivo .geojson o .json que se descarga."
+
+#: catalog/templates/help.html:130
+msgid "If the file does not specify a route name or supported color, enter a name or choose a color on the import form."
+msgstr "Si el archivo no trae un nombre o un color admitido, escribe un nombre o elige un color en el formulario de importación."
+
+#: catalog/templates/help.html:137
+#, python-format
+msgid "Files can be up to 1 MB. Route lines need at least two valid points, written in GeoJSON order (longitude, latitude), and must stay within %(area_name)s. Supported route colors are red, yellow, black, purple, blue, green, orange, pink, maroon, and indigo. The importer accepts GeoJSON line features and the project's waypoints.json format; non-line features such as points and polygons are skipped. A file with multiple line features can import multiple routes."
+msgstr "Los archivos pueden pesar hasta 1 MB. Las líneas de ruta necesitan al menos dos puntos válidos, escritos en el orden de GeoJSON (longitud, latitud), y deben quedarse dentro de %(area_name)s. Los colores admitidos son red (rojo), yellow (amarillo), black (negro), purple (morado), blue (azul), green (verde), orange (naranja), pink (rosa), maroon (granate) e indigo (índigo). El importador acepta líneas GeoJSON y el formato waypoints.json del proyecto; los elementos que no son líneas, como puntos y polígonos, se omiten. Un archivo con varias líneas puede importar varias rutas."
+
+#: catalog/templates/help.html:149
+msgid "Imported routes belong to the account that uploaded them and are only visible to that account. After importing, find them in Routes."
+msgstr "Las rutas importadas pertenecen a la cuenta que las subió y solo esa cuenta las puede ver. Después de importarlas, búscalas en Rutas."
+
+#: catalog/templates/help.html:155
+msgid "Export or copy route data"
+msgstr "Exportar o copiar los datos de una ruta"
+
+#: catalog/templates/help.html:157
+msgid "Open a route's detail page and select <strong>Download as JSON</strong>. You can export any route visible to you. The browser saves a .json file containing the route as GeoJSON data. The app does not display the raw JSON or provide a copy button; to copy it, open the downloaded file in a text editor. You can upload the file again or open it in geojson.io."
+msgstr "Abre la página de detalles de una ruta y toca <strong>Descargar como JSON</strong>. Puedes exportar cualquier ruta que puedas ver. El navegador guarda un archivo .json con la ruta en formato GeoJSON. La app no muestra el JSON ni tiene botón para copiarlo; para copiarlo, abre el archivo descargado en un editor de texto. Puedes volver a subir el archivo o abrirlo en geojson.io."
+
+#: catalog/templates/help.html:167
+msgid "Update or delete an imported route"
+msgstr "Actualizar o eliminar una ruta importada"
+
+#: catalog/templates/help.html:169
+msgid "On the detail page for a route you imported, select <strong>Update with a new file</strong> to replace its line. An update file must contain one route line; existing feedback stays with the route."
+msgstr "En la página de detalles de una ruta que importaste, toca <strong>Actualizar con un archivo nuevo</strong> para reemplazar su línea. El archivo debe tener una sola línea de ruta; las opiniones que ya tiene se conservan."
+
+#: catalog/templates/help.html:177
+msgid "Select <strong>Delete route</strong> and confirm to permanently delete your imported route. Any subroutes and feedback attached to it are deleted too. Official routes and routes imported by other accounts cannot be changed or deleted by you."
+msgstr "Toca <strong>Eliminar ruta</strong> y confirma para borrar para siempre tu ruta importada. También se borran sus subrutas y opiniones. No puedes cambiar ni eliminar las rutas oficiales ni las que importaron otras cuentas."
+
+#: catalog/templates/help.html:189
+#, python-format
+msgid "Open <a href=\"%(feedback_url)s\">Feedback</a> or a route's detail page, choose the route, and submit a comfort rating from 1 (very uncomfortable) to 5 (very comfortable) with optional comments. You need to sign in to submit feedback. Your profile shows recent feedback and links to your full feedback list, where you can manage your submissions."
+msgstr "Abre <a href=\"%(feedback_url)s\">Opiniones</a> o la página de detalles de una ruta, elige la ruta y envía un nivel de comodidad del 1 (muy incómoda) al 5 (muy cómoda), con comentarios si quieres. Necesitas iniciar sesión para opinar. Tu perfil muestra tus opiniones recientes y un enlace a la lista completa, donde puedes administrarlas."
+
+#: catalog/templates/help.html:203
+#, python-format
+msgid "Open <a href=\"%(locations_url)s\">Locations</a> and select a name to see its coordinates and the routes that pass through it. Named waypoint markers on the map also show their names when selected."
+msgstr "Abre <a href=\"%(locations_url)s\">Lugares</a> y toca un nombre para ver sus coordenadas y las rutas que pasan por ahí. Los marcadores con nombre del mapa también muestran su nombre al tocarlos."
+
+#: catalog/templates/help.html:214
+#, python-format
+msgid "You can browse routes without signing in. Sign in to import, update, or delete your own routes and to submit feedback. If you do not have an account, use <a href=\"%(signup_url)s\">Sign up</a>."
+msgstr "Puedes ver las rutas sin iniciar sesión. Inicia sesión para importar, actualizar o eliminar tus propias rutas y para opinar. Si no tienes cuenta, usa <a href=\"%(signup_url)s\">Registrarse</a>."
+
+#: catalog/templates/help.html:221
+msgid "Your profile shows your recent feedback, previous rides, saved routes, and marked locations when available. Choose Edit profile to change your username, comfort level, or the <strong>Show my location on the map</strong> setting, which controls whether your location is shown automatically while browsing the map. Choose Change password to update your password. Navigation still needs browser location permission."
+msgstr "Tu perfil muestra tus opiniones recientes, recorridos anteriores, rutas guardadas y lugares marcados cuando los hay. Elige Editar perfil para cambiar tu nombre de usuario, tu nivel de comodidad o la opción <strong>Mostrar mi ubicación en el mapa</strong>, que decide si tu ubicación aparece sola mientras ves el mapa. Elige Cambiar contraseña para actualizar tu contraseña. La navegación igual necesita el permiso de ubicación del navegador."
+
+#: catalog/templates/help.html:231
+msgid "To install BikeWay on a compatible device, use <strong>Install BikeWay</strong> on the welcome page. On iPhone or iPad, open the site in Safari, choose Share, then Add to Home Screen."
+msgstr "Para instalar BikeWay en un dispositivo compatible, usa <strong>Instalar BikeWay</strong> en la página de bienvenida. En iPhone o iPad, abre el sitio en Safari, elige Compartir y luego Agregar a la pantalla de inicio."
+
+#: catalog/templates/help.html:243
+msgid "The map may ask to use your location when it opens or when you start navigation. If your location does not appear, enable location services on your device and allow this site to use location in your browser settings, then reload the map. You can still browse routes without sharing your location."
+msgstr "El mapa puede pedir tu ubicación al abrirse o al empezar a navegar. Si tu ubicación no aparece, activa la ubicación en tu dispositivo y permite que este sitio la use en la configuración del navegador; luego vuelve a cargar el mapa. Igual puedes ver las rutas sin compartir tu ubicación."
+
+#: catalog/templates/help.html:252
+msgid "If map tiles do not load, check your internet connection and try again. Map tiles come from external map providers."
+msgstr "Si el mapa no carga, revisa tu conexión a internet y vuelve a intentarlo. Las imágenes del mapa vienen de proveedores externos."
+
+#: catalog/templates/help.html:258
+msgid "If an import is rejected, check the form's error message. Common causes are an invalid JSON file, unsupported color, too many bytes, missing route line, invalid coordinate order, or points outside the mapped area."
+msgstr "Si una importación falla, lee el mensaje de error del formulario. Las causas más comunes son un archivo JSON no válido, un color no admitido, un archivo demasiado grande, que falte la línea de la ruta, coordenadas en el orden equivocado o puntos fuera del área del mapa."
+
+#: catalog/templates/help.html:266
+#, python-format
+msgid "The <a href=\"%(trip_url)s\">Plan a trip</a> page is not yet an origin-and-destination planner. To follow an existing route, use Map, select its line, and choose Go."
+msgstr "La página <a href=\"%(trip_url)s\">Planear un viaje</a> todavía no calcula viajes de un origen a un destino. Para seguir una ruta existente, usa Mapa, toca su línea y elige Ir."
+
+#: catalog/templates/help.html:273
+msgid "Map navigation is basic GPS guidance, not full turn-by-turn navigation: it does not calculate a trip from an arbitrary start to an end, give spoken directions, or automatically reroute you. GPS accuracy and map data can vary. Check your surroundings and do not interact with your device while riding."
+msgstr "La navegación del mapa es una guía básica por GPS, no una navegación completa paso a paso: no calcula un viaje entre dos puntos cualesquiera, no da indicaciones habladas ni te cambia de ruta automáticamente. La precisión del GPS y los datos del mapa pueden variar. Fíjate en lo que te rodea y no uses tu dispositivo mientras pedaleas."
+
+#: catalog/templates/index.html:5
+msgid "Bike Transit Home"
+msgstr "Inicio de Bike Transit"
+
+#: catalog/templates/index.html:7
+msgid "Welcome to Bike Transit, a bike routing app where bikers help fellow bikers!"
+msgstr "¡Bienvenido a Bike Transit, una app de rutas en bici donde los ciclistas se ayudan entre sí!"
+
+#: catalog/templates/index.html:9
+msgid "Dynamic content"
+msgstr "Contenido dinámico"
+
+#: catalog/templates/index.html:10
+msgid "A little data:"
+msgstr "Algunos datos:"
+
+#: catalog/templates/index.html:12
+#, python-format
+msgid "<strong>We have</strong> %(num_users)s users!"
+msgstr "¡<strong>Tenemos</strong> %(num_users)s usuarios!"
+
+#: catalog/templates/index.html:13
+#, python-format
+msgid "<strong>Bike Transit has</strong> %(num_routes)s routes!"
+msgstr "¡<strong>Bike Transit tiene</strong> %(num_routes)s rutas!"
+
+#: catalog/templates/landing.html:4
+msgid "BikeWay — Welcome"
+msgstr "BikeWay — Bienvenida"
+
+#: catalog/templates/landing.html:13
+msgid "Bike Riding Your Way."
+msgstr "Anda en bici a tu manera."
+
+#: catalog/templates/landing.html:15
+msgid "Welcome to BikeWay! The free app that allows you to map your own routes throughout your community. BikeWay is a simple map that emulates a subway system. With BikeWay, you can switch and customize your bike rides based on comfortability, road type, safety and more."
+msgstr "¡Bienvenido a BikeWay! La app gratuita que te permite trazar tus propias rutas por tu comunidad. BikeWay es un mapa sencillo que imita una red de metro. Con BikeWay puedes cambiar y personalizar tus paseos en bici según la comodidad, el tipo de calle, la seguridad y más."
+
+#: catalog/templates/landing.html:28 catalog/templates/landing.html:35
+msgid "Install BikeWay"
+msgstr "Instalar BikeWay"
+
+#: catalog/templates/landing.html:40
+msgid "On iPhone or iPad, open Safari's <strong>Share</strong> menu, then choose <strong>Add to Home Screen</strong>."
+msgstr "En iPhone o iPad, abre el menú <strong>Compartir</strong> de Safari y elige <strong>Agregar a la pantalla de inicio</strong>."
+
+#: catalog/templates/location_detail.html:11
+msgid "Routes through this location"
+msgstr "Rutas que pasan por este lugar"
+
+#: catalog/templates/location_detail.html:16
+msgid "No routes use this location yet."
+msgstr "Todavía ninguna ruta pasa por este lugar."
+
+#: catalog/templates/location_list.html:16
+msgid "There are no locations yet."
+msgstr "Todavía no hay lugares."
+
+#: catalog/templates/map.html:22
+msgid "Bike Transit Map"
+msgstr "Mapa de Bike Transit"
+
+#: catalog/templates/map.html:23
+msgid "Explore bike routes and locations around Harrisonburg, Virginia."
+msgstr "Explora rutas en bici y lugares de Harrisonburg, Virginia."
+
+#: catalog/templates/map.html:30
+msgid "End route"
+msgstr "Terminar ruta"
+
+#: catalog/templates/map.html:36 catalog/templates/map.html:38
+msgid "Turn voice guidance off"
+msgstr "Desactivar la guía por voz"
+
+#: catalog/templates/map.html:47
+msgid "Keep screen awake"
+msgstr "Mantener la pantalla encendida"
+
+#: catalog/templates/map.html:60
+msgid "Map of bike routes and locations"
+msgstr "Mapa de rutas en bici y lugares"
+
+#: catalog/templates/map.html:64
+msgid "The map tiles could not be loaded. Please try again later."
+msgstr "No se pudo cargar el mapa. Inténtalo de nuevo más tarde."
+
+#: catalog/templates/map.html:67
+msgid "Map data by <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap contributors</a>, <a href=\"https://openmaptiles.org/\">OpenMapTiles</a>, and <a href=\"https://openfreemap.org/\">OpenFreeMap</a>. Harrisonburg routes and named waypoints are shown on the map."
+msgstr "Datos del mapa de <a href=\"https://www.openstreetmap.org/copyright\">los colaboradores de OpenStreetMap</a>, <a href=\"https://openmaptiles.org/\">OpenMapTiles</a> y <a href=\"https://openfreemap.org/\">OpenFreeMap</a>. El mapa muestra las rutas de Harrisonburg y los puntos de paso con nombre."
+
+#: catalog/templates/map.html:75
+msgid "Route glossary"
+msgstr "Glosario de rutas"
+
+#: catalog/templates/map.html:76
+msgid "Main routes are solid; dashed subroutes use their main route's color."
+msgstr "Las rutas principales son continuas; las subrutas punteadas usan el color de su ruta principal."
+
+#: catalog/templates/post_ride_feedback_prompt.html:4
+msgid "Route Complete"
+msgstr "Ruta terminada"
+
+#: catalog/templates/post_ride_feedback_prompt.html:7
+msgid "Route Complete!"
+msgstr "¡Ruta terminada!"
+
+#: catalog/templates/post_ride_feedback_prompt.html:9
+#, python-format
+msgid "Would you like to provide feedback about %(route_name)s?"
+msgstr "¿Quieres darnos tu opinión sobre %(route_name)s?"
+
+#: catalog/templates/post_ride_feedback_prompt.html:12
+#, python-format
+msgid "Yes, give feedback on %(route_name)s"
+msgstr "Sí, opinar sobre %(route_name)s"
+
+#: catalog/templates/post_ride_feedback_prompt.html:16
+msgid "No, maybe later"
+msgstr "No, tal vez después"
+
+#: catalog/templates/profile.html:4
+msgid "Your profile"
+msgstr "Tu perfil"
+
+#: catalog/templates/profile.html:17
+#, python-format
+msgid "Member since %(since)s"
+msgstr "Miembro desde %(since)s"
+
+#: catalog/templates/profile.html:21
+msgid "Comfort level"
+msgstr "Nivel de comodidad"
+
+#: catalog/templates/profile.html:22
+msgid "Not set"
+msgstr "Sin definir"
+
+#: catalog/templates/profile.html:25
+msgid "Feedback given"
+msgstr "Opiniones dadas"
+
+#: catalog/templates/profile.html:29 catalog/templates/profile.html:37
+msgid "Saved routes"
+msgstr "Rutas guardadas"
+
+#: catalog/templates/profile.html:50
+msgid "No saved routes yet."
+msgstr "Todavía no tienes rutas guardadas."
+
+#: catalog/templates/profile.html:50
+msgid "Browse routes"
+msgstr "Ver rutas"
+
+#: catalog/templates/profile.html:57
+msgid "Your recent feedback"
+msgstr "Tus opiniones recientes"
+
+#: catalog/templates/profile.html:64 catalog/templates/profile_feedback_list.html:20
+#, python-format
+msgid "Comfort %(rating)s/5"
+msgstr "Comodidad %(rating)s/5"
+
+#: catalog/templates/profile.html:73
+#, python-format
+msgid "See all feedback (%(feedback_count)s)"
+msgstr "Ver todas las opiniones (%(feedback_count)s)"
+
+#: catalog/templates/profile.html:75 catalog/templates/profile_feedback_list.html:34
+msgid "You haven't given feedback yet."
+msgstr "Todavía no has dado tu opinión."
+
+#: catalog/templates/profile.html:81
+msgid "Previous rides"
+msgstr "Recorridos anteriores"
+
+#: catalog/templates/profile.html:94
+msgid "No rides yet."
+msgstr "Todavía no tienes recorridos."
+
+#: catalog/templates/profile.html:101
+msgid "Marked locations"
+msgstr "Lugares marcados"
+
+#: catalog/templates/profile.html:114
+msgid "No marked locations yet."
+msgstr "Todavía no tienes lugares marcados."
+
+#: catalog/templates/profile.html:122
+msgid "Notifications"
+msgstr "Notificaciones"
+
+#: catalog/templates/profile.html:123
+msgid "Checking this device…"
+msgstr "Revisando este dispositivo…"
+
+#: catalog/templates/profile.html:127
+msgid "Turn on notifications"
+msgstr "Activar notificaciones"
+
+#: catalog/templates/profile.html:132
+msgid "Account"
+msgstr "Cuenta"
+
+#: catalog/templates/profile.html:133 catalog/templates/profile_edit.html:12 catalog/templates/profile_edit.html:4
+msgid "Edit profile"
+msgstr "Editar perfil"
+
+#: catalog/templates/profile.html:134 templates/registration/password_change_form.html:14 templates/registration/password_change_form.html:44 templates/registration/password_change_form.html:6
+msgid "Change password"
+msgstr "Cambiar contraseña"
+
+#: catalog/templates/profile.html:142 catalog/templates/profile_confirm_delete.html:4
+msgid "Delete account"
+msgstr "Eliminar cuenta"
+
+#: catalog/templates/profile_confirm_delete.html:12
+msgid "Delete your account?"
+msgstr "¿Eliminar tu cuenta?"
+
+#: catalog/templates/profile_confirm_delete.html:15
+#, python-format
+msgid "Are you sure you want to delete the account <strong>%(username)s</strong>? This can't be undone. Your saved routes, previous routes and marked locations will be removed."
+msgstr "¿Seguro que quieres eliminar la cuenta <strong>%(username)s</strong>? No se puede deshacer. Se borrarán tus rutas guardadas, tus rutas anteriores y tus lugares marcados."
+
+#: catalog/templates/profile_confirm_delete.html:24
+msgid "Yes, delete my account"
+msgstr "Sí, eliminar mi cuenta"
+
+#: catalog/templates/profile_edit.html:13
+msgid "Update your username and comfort level."
+msgstr "Actualiza tu nombre de usuario y tu nivel de comodidad."
+
+#: catalog/templates/profile_feedback_confirm_delete.html:4
+msgid "Delete feedback"
+msgstr "Eliminar opinión"
+
+#: catalog/templates/profile_feedback_confirm_delete.html:12
+msgid "Delete this feedback?"
+msgstr "¿Eliminar esta opinión?"
+
+#: catalog/templates/profile_feedback_confirm_delete.html:15
+#, python-format
+msgid "Are you sure you want to delete your feedback on <strong>%(route_name)s</strong> (comfort %(rating)s/5, %(date)s)? This can't be undone."
+msgstr "¿Seguro que quieres eliminar tu opinión sobre <strong>%(route_name)s</strong> (comodidad %(rating)s/5, %(date)s)? No se puede deshacer."
+
+#: catalog/templates/profile_feedback_confirm_delete.html:24 catalog/templates/route_confirm_delete.html:31
+msgid "Yes, delete it"
+msgstr "Sí, eliminar"
+
+#: catalog/templates/profile_feedback_list.html:13 catalog/templates/profile_feedback_list.html:4
+msgid "Your feedback"
+msgstr "Tus opiniones"
+
+#: catalog/templates/profile_feedback_list.html:27
+msgid "Edit"
+msgstr "Editar"
+
+#: catalog/templates/profile_feedback_list.html:27 catalog/templates/profile_feedback_list.html:28
+#, python-format
+msgid "feedback on %(route_name)s"
+msgstr "la opinión sobre %(route_name)s"
+
+#: catalog/templates/profile_feedback_list.html:28
+msgid "Delete"
+msgstr "Eliminar"
+
+#: catalog/templates/profile_feedback_list.html:38
+msgid "Navigation"
+msgstr "Navegación"
+
+#: catalog/templates/profile_feedback_list.html:39 templates/registration/password_change_done.html:16
+msgid "Back to profile"
+msgstr "Volver al perfil"
+
+#: catalog/templates/route_confirm_delete.html:4 catalog/templates/route_detail.html:25
+msgid "Delete route"
+msgstr "Eliminar ruta"
+
+#: catalog/templates/route_confirm_delete.html:12
+msgid "Delete this route?"
+msgstr "¿Eliminar esta ruta?"
+
+#: catalog/templates/route_confirm_delete.html:15
+#, python-format
+msgid "Are you sure you want to delete <strong>%(route_name)s</strong>?"
+msgstr "¿Seguro que quieres eliminar <strong>%(route_name)s</strong>?"
+
+#: catalog/templates/route_confirm_delete.html:18
+msgid "Its subroute will be deleted too:"
+msgid_plural "Its subroutes will be deleted too:"
+msgstr[0] "También se eliminará su subruta:"
+msgstr[1] "También se eliminarán sus subrutas:"
+
+#: catalog/templates/route_confirm_delete.html:26
+msgid "Any feedback on it is deleted as well. This can't be undone."
+msgstr "También se borran sus opiniones. No se puede deshacer."
+
+#: catalog/templates/route_detail.html:13
+msgid "Color:"
+msgstr "Color:"
+
+#: catalog/templates/route_detail.html:15
+msgid "Route type:"
+msgstr "Tipo de ruta:"
+
+#: catalog/templates/route_detail.html:17
+#, python-format
+msgid "part of <a href=\"%(parent_url)s\">%(parent_name)s</a>"
+msgstr "parte de <a href=\"%(parent_url)s\">%(parent_name)s</a>"
+
+#: catalog/templates/route_detail.html:20
+msgid "Route status:"
+msgstr "Estado de la ruta:"
+
+#: catalog/templates/route_detail.html:20 catalog/templates/route_selection.html:47
+msgid "Official"
+msgstr "Oficial"
+
+#: catalog/templates/route_detail.html:20
+msgid "User-made"
+msgstr "Creada por un usuario"
+
+#: catalog/templates/route_detail.html:20
+#, python-format
+msgid "Added by %(username)s"
+msgstr "Agregada por %(username)s"
+
+#: catalog/templates/route_detail.html:24
+msgid "Update with a new file"
+msgstr "Actualizar con un archivo nuevo"
+
+#: catalog/templates/route_detail.html:40
+#, python-format
+msgid "Comfort rating: %(rating)s/5"
+msgstr "Nivel de comodidad: %(rating)s/5"
+
+#: catalog/templates/route_detail.html:44
+msgid "No written comments for this route yet."
+msgstr "Todavía no hay comentarios escritos sobre esta ruta."
+
+#: catalog/templates/route_detail.html:49
+msgid "Waypoints"
+msgstr "Puntos de paso"
+
+#: catalog/templates/route_detail.html:56
+msgid "Waypoint"
+msgstr "Punto de paso"
+
+#: catalog/templates/route_detail.html:61
+msgid "No waypoints have been added to this route."
+msgstr "Esta ruta todavía no tiene puntos de paso."
+
+#: catalog/templates/route_detail.html:65
+msgid "Give feedback on this route"
+msgstr "Opinar sobre esta ruta"
+
+#: catalog/templates/route_detail.html:66
+msgid "Download as JSON"
+msgstr "Descargar como JSON"
+
+#: catalog/templates/route_import.html:13 catalog/templates/route_import.html:4
+#, python-format
+msgid "Update %(route_name)s"
+msgstr "Actualizar %(route_name)s"
+
+#: catalog/templates/route_import.html:15
+msgid "Upload a new file to replace this route's line. Its feedback stays."
+msgstr "Sube un archivo nuevo para reemplazar la línea de esta ruta. Sus opiniones se conservan."
+
+#: catalog/templates/route_import.html:16
+#, python-format
+msgid "Draw your route as a line on <a href=\"https://geojson.io\" target=\"_blank\" rel=\"noopener\">geojson.io</a>, then choose Save → GeoJSON and upload the file here. Routes must stay within %(area_name)s."
+msgstr "Dibuja tu ruta como una línea en <a href=\"https://geojson.io\" target=\"_blank\" rel=\"noopener\">geojson.io</a>, elige Save → GeoJSON y sube el archivo aquí. Las rutas deben quedarse dentro de %(area_name)s."
+
+#: catalog/templates/route_import.html:47
+msgid "Import route"
+msgstr "Importar ruta"
+
+#: catalog/templates/route_selection.html:25 catalog/templates/route_selection.html:26
+msgid "Search"
+msgstr "Buscar"
+
+#: catalog/templates/route_selection.html:47
+msgid "routes only"
+msgstr "solo rutas oficiales"
+
+#: catalog/templates/route_selection.html:55 catalog/templates/route_selection.html:77
+msgid "Clear"
+msgstr "Borrar"
+
+#: catalog/templates/route_selection.html:56
+msgid "Tap a number again to un-pick it."
+msgstr "Toca otra vez un número para quitarlo."
+
+#: catalog/templates/route_selection.html:66
+msgid "Less comfy"
+msgstr "Menos cómoda"
+
+#: catalog/templates/route_selection.html:67
+msgid "More comfy"
+msgstr "Más cómoda"
+
+#: catalog/templates/route_selection.html:69
+msgid "Shows routes at least this comfortable."
+msgstr "Muestra las rutas que son al menos así de cómodas."
+
+#: catalog/templates/route_selection.html:76
+#, python-format
+msgid "Showing %(counter)s route: %(summary)s."
+msgid_plural "Showing %(counter)s routes: %(summary)s."
+msgstr[0] "Se muestra %(counter)s ruta: %(summary)s."
+msgstr[1] "Se muestran %(counter)s rutas: %(summary)s."
+
+#: catalog/templates/route_selection.html:107 catalog/templates/route_selection.html:115 catalog/templates/route_selection.html:123 catalog/templates/route_selection.html:131 catalog/templates/route_selection.html:139 catalog/templates/route_selection.html:147 catalog/templates/route_selection.html:89
+msgid "out of 5"
+msgstr "de 5"
+
+#: catalog/templates/route_selection.html:96
+msgid "No routes match your search."
+msgstr "Ninguna ruta coincide con tu búsqueda."
+
+#: catalog/templates/route_selection.html:97
+msgid "Show all routes"
+msgstr "Ver todas las rutas"
+
+#: catalog/templates/trip_new.html:4 catalog/templates/trip_new.html:7
+msgid "Plan a Trip"
+msgstr "Planear un viaje"
+
+#: catalog/views.py:154
+#, python-format
+msgid "matching “%(query)s” in name"
+msgstr "que coinciden con “%(query)s” en el nombre"
+
+#: catalog/views.py:156
+#, python-format
+msgid "matching “%(query)s” in color"
+msgstr "que coinciden con “%(query)s” en el color"
+
+#: catalog/views.py:158
+#, python-format
+msgid "matching “%(query)s”"
+msgstr "que coinciden con “%(query)s”"
+
+#: catalog/views.py:161
+msgid "official only"
+msgstr "solo oficiales"
+
+#: catalog/views.py:163
+#, python-format
+msgid "comfort %(level)d+"
+msgstr "comodidad %(level)d+"
+
+#: catalog/views.py:222
+#, python-format
+msgid "Imported %(count)d route: %(names)s."
+msgid_plural "Imported %(count)d routes: %(names)s."
+msgstr[0] "Se importó %(count)d ruta: %(names)s."
+msgstr[1] "Se importaron %(count)d rutas: %(names)s."
+
+#: catalog/views.py:228
+#, python-format
+msgid "Skipped %(count)d feature that isn’t a line."
+msgid_plural "Skipped %(count)d features that aren’t lines."
+msgstr[0] "Se omitió %(count)d elemento que no es una línea."
+msgstr[1] "Se omitieron %(count)d elementos que no son líneas."
+
+#: catalog/views.py:266
+#, python-format
+msgid "%(route)s was updated."
+msgstr "Se actualizó %(route)s."
+
+#: catalog/views.py:285
+#, python-format
+msgid "%(route)s was deleted."
+msgstr "Se eliminó %(route)s."
+
+#: catalog/views.py:530
+msgid "Your profile was updated."
+msgstr "Se actualizó tu perfil."
+
+#: catalog/views.py:545
+msgid "Your account was deleted."
+msgstr "Se eliminó tu cuenta."
+
+#: catalog/views.py:578
+#, python-format
+msgid "Your feedback on %(route)s was updated."
+msgstr "Se actualizó tu opinión sobre %(route)s."
+
+#: catalog/views.py:601
+#, python-format
+msgid "Your feedback on %(route)s was deleted."
+msgstr "Se eliminó tu opinión sobre %(route)s."
+
+#: catalog/views.py:655
+msgid "Log in to record rides."
+msgstr "Inicia sesión para registrar tus recorridos."
+
+#: catalog/views.py:671
+msgid "Log in to turn on notifications."
+msgstr "Inicia sesión para activar las notificaciones."
+
+#: catalog/views.py:679 catalog/views.py:693
+msgid "Not a valid push subscription."
+msgstr "No es una suscripción de notificaciones válida."
+
+#: templates/404.html:6
+msgid "Page not found"
+msgstr "Página no encontrada"
+
+#: templates/404.html:25
+msgid "Sorry! This page was not found."
+msgstr "¡Lo sentimos! No encontramos esta página."
+
+#: templates/404.html:26
+#, python-format
+msgid "There's nothing at <code>%(request_path)s</code>."
+msgstr "No hay nada en <code>%(request_path)s</code>."
+
+#: templates/404.html:27 templates/500.html:22
+msgid "Go back to the home page"
+msgstr "Volver a la página de inicio"
+
+#: templates/500.html:6
+msgid "Something went wrong"
+msgstr "Algo salió mal"
+
+#: templates/500.html:20
+msgid "Sorry! Something went wrong."
+msgstr "¡Lo sentimos! Algo salió mal."
+
+#: templates/500.html:21
+msgid "The server ran into a problem. Please try again in a moment."
+msgstr "El servidor tuvo un problema. Inténtalo de nuevo en un momento."
+
+#: templates/registration/login.html:12
+msgid "Welcome back"
+msgstr "Qué bueno verte de nuevo"
+
+#: templates/registration/login.html:13
+msgid "Log in to save routes and share feedback."
+msgstr "Inicia sesión para guardar rutas y dar tu opinión."
+
+#: templates/registration/login.html:18
+msgid "Your username and password didn't match. Please try again."
+msgstr "Tu nombre de usuario y contraseña no coinciden. Inténtalo de nuevo."
+
+#: templates/registration/login.html:36 templates/registration/password_change_form.html:33 templates/registration/signup.html:32
+msgid "Show"
+msgstr "Mostrar"
+
+#: templates/registration/login.html:45
+msgid "New to BikeWay?"
+msgstr "¿Eres nuevo en BikeWay?"
+
+#: templates/registration/login.html:45
+msgid "Create an account"
+msgstr "Crear una cuenta"
+
+#: templates/registration/password_change_done.html:14 templates/registration/password_change_done.html:6
+msgid "Password changed"
+msgstr "Contraseña cambiada"
+
+#: templates/registration/password_change_done.html:15
+msgid "Your new password is saved. Use it next time you log in."
+msgstr "Se guardó tu nueva contraseña. Úsala la próxima vez que inicies sesión."
+
+#: templates/registration/password_change_form.html:15
+msgid "Enter your current password, then your new one twice."
+msgstr "Escribe tu contraseña actual y luego la nueva dos veces."
+
+#: templates/registration/signup.html:4
+msgid "Sign up"
+msgstr "Registrarse"
+
+#: templates/registration/signup.html:12
+msgid "Create your account"
+msgstr "Crea tu cuenta"
+
+#: templates/registration/signup.html:13
+msgid "Join BikeWay to save routes and share feedback."
+msgstr "Únete a BikeWay para guardar rutas y dar tu opinión."
+
+#: templates/registration/signup.html:46
+msgid "Create account"
+msgstr "Crear cuenta"
+
+#: templates/registration/signup.html:50
+msgid "Already have an account?"
+msgstr "¿Ya tienes una cuenta?"
