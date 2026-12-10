@@ -686,6 +686,15 @@ class LoginLogoutTests(TestCase):
         self.assertNotIn("_auth_user_id", self.client.session)
         self.assertContains(self.client.get(reverse("index")), "Log in")
 
+    def test_profile_has_logout_form(self):
+        """The profile's Account card has its own Log out button (a POST form)."""
+        self.client.login(username="rider", password="test-pass-123")
+        html = self.client.get(reverse("profile")).content.decode()
+        self.assertIn(
+            f'<form method="post" action="{reverse("logout")}" class="pf-logout">', html
+        )
+        self.assertIn('class="pf-btn pf-btn--outline">Log out</button>', html)
+
     def test_logout_rejects_get(self):
         self.client.login(username="rider", password="test-pass-123")
         response = self.client.get(reverse("logout"))

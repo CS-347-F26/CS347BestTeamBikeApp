@@ -132,6 +132,11 @@
     <section class="pf-card pf-actions" aria-label="Account">
       <a class="pf-btn pf-btn--primary" href="{% url 'profile-edit' %}">Edit profile</a>
       <a class="pf-btn pf-btn--outline" href="{% url 'password_change' %}">Change password</a>
+      {# Django's logout only accepts POST, so this is a tiny form, like the one in the Menu panel. #}
+      <form method="post" action="{% url 'logout' %}" class="pf-logout">
+        {% csrf_token %}
+        <button type="submit" class="pf-btn pf-btn--outline">Log out</button>
+      </form>
     </section>
 
     <p class="pf-delete"><a href="{% url 'profile-delete' %}">Delete account</a></p>
