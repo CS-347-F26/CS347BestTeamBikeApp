@@ -15,6 +15,7 @@ from django.db import transaction
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
 from django.utils import timezone
+
 # Messages shown to the rider are translated (claim I170).
 from django.utils.translation import gettext, ngettext
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
@@ -263,7 +264,9 @@ def route_edit(request, pk):
         form = RouteImportForm(request.POST, request.FILES, route=route)
         if form.is_valid():
             replace_route(route, form.cleaned_data["parsed"].routes[0])
-            messages.success(request, gettext("%(route)s was updated.") % {"route": route.name})
+            messages.success(
+                request, gettext("%(route)s was updated.") % {"route": route.name}
+            )
             return redirect(route)
     else:
         form = RouteImportForm(route=route)
@@ -575,7 +578,8 @@ def profile_feedback_edit(request, pk):
             form.save()
             messages.success(
                 request,
-                gettext("Your feedback on %(route)s was updated.") % {"route": feedback.route},
+                gettext("Your feedback on %(route)s was updated.")
+                % {"route": feedback.route},
             )
             return redirect("profile-feedback-list")
     else:
@@ -598,7 +602,8 @@ def profile_feedback_delete(request, pk):
         route = feedback.route
         feedback.delete()
         messages.success(
-            request, gettext("Your feedback on %(route)s was deleted.") % {"route": route}
+            request,
+            gettext("Your feedback on %(route)s was deleted.") % {"route": route},
         )
         return redirect("profile-feedback-list")
     return render(
@@ -668,7 +673,9 @@ def push_subscriptions(request):
     The body is the JSON from the browser's PushSubscription.toJSON():
     {"endpoint": "https://...", "keys": {"p256dh": "...", "auth": "..."}}."""
     if not request.user.is_authenticated:
-        return JsonResponse({"error": gettext("Log in to turn on notifications.")}, status=401)
+        return JsonResponse(
+            {"error": gettext("Log in to turn on notifications.")}, status=401
+        )
     try:
         data = json.loads(request.body)
         endpoint = data["endpoint"]
@@ -676,7 +683,9 @@ def push_subscriptions(request):
         if len(endpoint) > 1000:
             raise ValidationError("Endpoint too long.")
     except (ValueError, KeyError, TypeError, ValidationError):
-        return JsonResponse({"error": gettext("Not a valid push subscription.")}, status=400)
+        return JsonResponse(
+            {"error": gettext("Not a valid push subscription.")}, status=400
+        )
 
     if request.method == "DELETE":
         PushSubscription.objects.filter(user=request.user, endpoint=endpoint).delete()
@@ -690,7 +699,9 @@ def push_subscriptions(request):
         if not (0 < len(p256dh) <= 200 and 0 < len(auth) <= 100):
             raise ValueError
     except (KeyError, TypeError, ValueError):
-        return JsonResponse({"error": gettext("Not a valid push subscription.")}, status=400)
+        return JsonResponse(
+            {"error": gettext("Not a valid push subscription.")}, status=400
+        )
 
     # One browser has one endpoint; if another account used this browser
     # before, it now belongs to whoever is logged in.

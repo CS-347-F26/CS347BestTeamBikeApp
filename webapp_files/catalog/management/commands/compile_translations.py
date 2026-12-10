@@ -37,7 +37,7 @@ def read_po(path):
         nonlocal fuzzy
         if "msgid" in entry and not (fuzzy and entry["msgid"]):
             plural_forms = sorted(
-                (int(k[len("msgstr["):-1]), v)
+                (int(k[len("msgstr[") : -1]), v)
                 for k, v in entry.items()
                 if k.startswith("msgstr[")
             )
@@ -56,7 +56,9 @@ def read_po(path):
         entry.clear()
         fuzzy = False
 
-    for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+    for number, raw in enumerate(
+        path.read_text(encoding="utf-8").splitlines(), start=1
+    ):
         line = raw.strip()
         if not line:  # a blank line ends an entry
             finish()
@@ -136,7 +138,8 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         po_files = sorted(
-            po for locale_dir in settings.LOCALE_PATHS
+            po
+            for locale_dir in settings.LOCALE_PATHS
             for po in Path(locale_dir).glob("*/LC_MESSAGES/*.po")
         )
         if not po_files:
@@ -144,7 +147,7 @@ class Command(BaseCommand):
         for po in po_files:
             messages = read_po(po)
             if "" not in messages:
-                raise CommandError(f"{po}: missing the header entry (msgid \"\").")
+                raise CommandError(f'{po}: missing the header entry (msgid "").')
             mo = po.with_suffix(".mo")
             write_mo(messages, mo)
             self.stdout.write(f"{mo} ({len(messages) - 1} messages)")

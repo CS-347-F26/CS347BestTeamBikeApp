@@ -6,6 +6,7 @@ from django.conf import settings
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.utils.text import format_lazy
 from django.utils.translation import gettext
+
 # gettext_lazy (as _) for text set when the module loads (labels, help text):
 # it is translated later, per request, into the rider's language (claim I170).
 from django.utils.translation import gettext_lazy as _
@@ -138,7 +139,9 @@ class RouteFeedbackForm(forms.ModelForm):
         widget=forms.Textarea(
             attrs={
                 "rows": 5,
-                "placeholder": _("What felt safe or unsafe? Busy roads, bike lanes, hills…"),
+                "placeholder": _(
+                    "What felt safe or unsafe? Busy roads, bike lanes, hills…"
+                ),
                 "aria-describedby": "text-help",
             }
         ),
@@ -164,7 +167,8 @@ class RouteFeedbackForm(forms.ModelForm):
             )
         if LINK_RE.search(text):
             raise forms.ValidationError(
-                gettext("Please don't include links in your comments."), code="contains_link"
+                gettext("Please don't include links in your comments."),
+                code="contains_link",
             )
         return text
 
@@ -215,7 +219,9 @@ class RouteImportForm(forms.Form):
         """Check the size and turn the upload into JSON data."""
         upload = self.cleaned_data["file"]
         if upload.size > self.MAX_BYTES:
-            raise forms.ValidationError(gettext("That file is too big (the limit is 1 MB)."))
+            raise forms.ValidationError(
+                gettext("That file is too big (the limit is 1 MB).")
+            )
         try:
             # utf-8-sig also accepts files saved with a byte-order mark.
             return json.loads(upload.read().decode("utf-8-sig"))
@@ -238,9 +244,9 @@ class RouteImportForm(forms.Form):
             self.fields["name"].help_text = gettext(
                 "Leave blank to keep the file's or current name."
             )
-            self.fields["color"].choices = [("", gettext("Use the file's or current color"))] + [
-                (color, color.title()) for color in SUPPORTED_COLORS
-            ]
+            self.fields["color"].choices = [
+                ("", gettext("Use the file's or current color"))
+            ] + [(color, color.title()) for color in SUPPORTED_COLORS]
 
     def clean(self):
         """Parse once all fields are available to apply overrides and defaults."""

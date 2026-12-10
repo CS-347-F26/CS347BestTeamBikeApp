@@ -2226,7 +2226,9 @@ class TranslationTests(TestCase):
     def test_form_errors_in_spanish(self):
         self.use_spanish()
         self.client.login(username="ana", password="test-pass-123")
-        upload = SimpleUploadedFile("route.geojson", b"not json", "application/geo+json")
+        upload = SimpleUploadedFile(
+            "route.geojson", b"not json", "application/geo+json"
+        )
         response = self.client.post(reverse("route-import"), {"file": upload})
         self.assertContains(response, "Ese archivo no es un JSON válido.")
 

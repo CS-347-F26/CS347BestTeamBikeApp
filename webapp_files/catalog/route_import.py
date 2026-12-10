@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 from math import isfinite
 
 from django.db import transaction
+
 # Error messages are shown to the rider, in their language (claim I170).
 # Not imported as "_" because this file uses "_" for unused values.
 from django.utils.translation import gettext, ngettext
@@ -129,7 +130,11 @@ def parse_route_file(
                     "%(where)s uses the color “%(color)s”, which the app doesn't "
                     "support. Use one of: %(colors)s."
                 )
-                % {"where": where, "color": color, "colors": ", ".join(SUPPORTED_COLORS)}
+                % {
+                    "where": where,
+                    "color": color,
+                    "colors": ", ".join(SUPPORTED_COLORS),
+                }
             )
 
         name = override_name or _first_text(feature.get("name"), properties.get("name"))
@@ -258,7 +263,9 @@ def _collect_features(data):
         features = []
         for group in data:
             if not isinstance(group, dict):
-                raise RouteImportError(gettext("The file's list should contain objects."))
+                raise RouteImportError(
+                    gettext("The file's list should contain objects.")
+                )
             features.extend(_collect_features(group))
         return features
     if not isinstance(data, dict):
@@ -275,7 +282,9 @@ def _collect_features(data):
     if kind in LINE_TYPES:  # a bare geometry
         return [{"geometry": data}]
     raise RouteImportError(
-        gettext("The file isn't GeoJSON. Export it from geojson.io with Save → GeoJSON.")
+        gettext(
+            "The file isn't GeoJSON. Export it from geojson.io with Save → GeoJSON."
+        )
     )
 
 
@@ -283,7 +292,9 @@ def _read_points(geometry, where):
     """Return [(lon, lat, name)] for a line geometry, checking every point."""
     coordinates = geometry.get("coordinates")
     if not isinstance(coordinates, list):
-        raise RouteImportError(gettext("%(where)s has no coordinates.") % {"where": where})
+        raise RouteImportError(
+            gettext("%(where)s has no coordinates.") % {"where": where}
+        )
     if geometry.get("type") == "MultiLineString":
         # Join the parts end to end, in the order they appear.
         coordinates = [
@@ -317,7 +328,12 @@ def _read_points(geometry, where):
                     "%(where)s, point %(number)d is off the map (%(longitude)s, %(latitude)s). "
                     "GeoJSON lists longitude first, then latitude."
                 )
-                % {"where": where, "number": number, "longitude": longitude, "latitude": latitude}
+                % {
+                    "where": where,
+                    "number": number,
+                    "longitude": longitude,
+                    "latitude": latitude,
+                }
             )
         # Team format: an optional third value is the waypoint's name.
         # (In standard GeoJSON a third number is elevation, so only text counts.)
@@ -325,7 +341,9 @@ def _read_points(geometry, where):
         points.append((float(longitude), float(latitude), name))
 
     if len(points) < 2:
-        raise RouteImportError(gettext("%(where)s needs at least 2 points.") % {"where": where})
+        raise RouteImportError(
+            gettext("%(where)s needs at least 2 points.") % {"where": where}
+        )
     return points
 
 
