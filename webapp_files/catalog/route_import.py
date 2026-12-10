@@ -22,6 +22,9 @@ from dataclasses import dataclass, field
 from math import isfinite
 
 from django.db import transaction
+# Error messages are shown to the rider, in their language (claim I170).
+# Not imported as "_" because this file uses "_" for unused values.
+from django.utils.translation import gettext, ngettext
 
 from .models import Route, RouteWaypoint, Waypoint
 
@@ -94,7 +97,11 @@ def parse_route_file(
 
         properties = feature.get("properties") or {}
         label = _first_text(feature.get("name"), properties.get("name"))
-        where = f"Route “{label}”" if label else f"Line {index}"
+        where = (
+            gettext("Route “%(name)s”") % {"name": label}
+            if label
+            else gettext("Line %(number)d") % {"number": index}
+        )
         points = _read_points(geometry, where)
         if bounds is not None:
             _check_in_area(points, bounds, area_name, where)
@@ -110,13 +117,19 @@ def parse_route_file(
             color = stroke if stroke in SUPPORTED_COLORS else default_color
         if not color:
             raise RouteImportError(
-                f"{where} has no color. Pick a color on the form, or add "
-                f'"color": "red" (for example) to its properties.'
+                gettext(
+                    "%(where)s has no color. Pick a color on the form, or add "
+                    '"color": "red" (for example) to its properties.'
+                )
+                % {"where": where}
             )
         if color not in SUPPORTED_COLORS:
             raise RouteImportError(
-                f"{where} uses the color “{color}”, which the app doesn't "
-                f"support. Use one of: {', '.join(SUPPORTED_COLORS)}."
+                gettext(
+                    "%(where)s uses the color “%(color)s”, which the app doesn't "
+                    "support. Use one of: %(colors)s."
+                )
+                % {"where": where, "color": color, "colors": ", ".join(SUPPORTED_COLORS)}
             )
 
         name = override_name or _first_text(feature.get("name"), properties.get("name"))
@@ -138,8 +151,10 @@ def parse_route_file(
 
     if not routes:
         raise RouteImportError(
-            "The file has no route lines. In geojson.io, draw a line "
-            "(not a point or shape) and save it as GeoJSON."
+            gettext(
+                "The file has no route lines. In geojson.io, draw a line "
+                "(not a point or shape) and save it as GeoJSON."
+            )
         )
 
     if override_name:
@@ -151,7 +166,7 @@ def parse_route_file(
     else:
         # Give unnamed routes the form's name (numbered if there are several).
         unnamed = [route for route in routes if not route.name]
-        base_name = (default_name or "").strip() or "Imported route"
+        base_name = (default_name or "").strip() or gettext("Imported route")
         for number, route in enumerate(unnamed, start=1):
             route.name = base_name if len(unnamed) == 1 else f"{base_name} {number}"
     for route in routes:
@@ -243,24 +258,24 @@ def _collect_features(data):
         features = []
         for group in data:
             if not isinstance(group, dict):
-                raise RouteImportError("The file's list should contain objects.")
+                raise RouteImportError(gettext("The file's list should contain objects."))
             features.extend(_collect_features(group))
         return features
     if not isinstance(data, dict):
-        raise RouteImportError("The file isn't a GeoJSON object.")
+        raise RouteImportError(gettext("The file isn't a GeoJSON object."))
 
     kind = data.get("type")
     if "features" in data:  # FeatureCollection or PredefinedRoute group
         features = data["features"]
         if not isinstance(features, list):
-            raise RouteImportError("“features” should be a list.")
+            raise RouteImportError(gettext("“features” should be a list."))
         return [feature for feature in features if isinstance(feature, dict)]
     if kind == "Feature" or "geometry" in data:
         return [data]
     if kind in LINE_TYPES:  # a bare geometry
         return [{"geometry": data}]
     raise RouteImportError(
-        "The file isn't GeoJSON. Export it from geojson.io with Save → GeoJSON."
+        gettext("The file isn't GeoJSON. Export it from geojson.io with Save → GeoJSON.")
     )
 
 
@@ -268,7 +283,7 @@ def _read_points(geometry, where):
     """Return [(lon, lat, name)] for a line geometry, checking every point."""
     coordinates = geometry.get("coordinates")
     if not isinstance(coordinates, list):
-        raise RouteImportError(f"{where} has no coordinates.")
+        raise RouteImportError(gettext("%(where)s has no coordinates.") % {"where": where})
     if geometry.get("type") == "MultiLineString":
         # Join the parts end to end, in the order they appear.
         coordinates = [
@@ -279,14 +294,18 @@ def _read_points(geometry, where):
     for number, point in enumerate(coordinates, start=1):
         if not isinstance(point, list) or len(point) < 2:
             raise RouteImportError(
-                f"{where}, point {number} isn't [longitude, latitude]."
+                gettext("%(where)s, point %(number)d isn't [longitude, latitude].")
+                % {"where": where, "number": number}
             )
         longitude, latitude = point[0], point[1]
         if not all(
             isinstance(value, (int, float)) and not isinstance(value, bool)
             for value in (longitude, latitude)
         ):
-            raise RouteImportError(f"{where}, point {number} has a non-number value.")
+            raise RouteImportError(
+                gettext("%(where)s, point %(number)d has a non-number value.")
+                % {"where": where, "number": number}
+            )
         if not (
             isfinite(longitude)
             and isfinite(latitude)
@@ -294,8 +313,11 @@ def _read_points(geometry, where):
             and -90 <= latitude <= 90
         ):
             raise RouteImportError(
-                f"{where}, point {number} is off the map ({longitude}, {latitude}). "
-                "GeoJSON lists longitude first, then latitude."
+                gettext(
+                    "%(where)s, point %(number)d is off the map (%(longitude)s, %(latitude)s). "
+                    "GeoJSON lists longitude first, then latitude."
+                )
+                % {"where": where, "number": number, "longitude": longitude, "latitude": latitude}
             )
         # Team format: an optional third value is the waypoint's name.
         # (In standard GeoJSON a third number is elevation, so only text counts.)
@@ -303,7 +325,7 @@ def _read_points(geometry, where):
         points.append((float(longitude), float(latitude), name))
 
     if len(points) < 2:
-        raise RouteImportError(f"{where} needs at least 2 points.")
+        raise RouteImportError(gettext("%(where)s needs at least 2 points.") % {"where": where})
     return points
 
 
@@ -320,10 +342,24 @@ def _check_in_area(points, bounds, area_name, where):
         number, longitude, latitude = outside[0]
         count = len(outside)
         raise RouteImportError(
-            f"{where} goes outside {area_name}: {count} of its {len(points)} "
-            f"points {'are' if count != 1 else 'is'} out, starting with point "
-            f"{number} ({longitude}, {latitude}). Only routes in {area_name} "
-            "can be imported."
+            ngettext(
+                "%(where)s goes outside %(area)s: %(count)d of its %(total)d "
+                "points is out, starting with point %(number)d (%(longitude)s, "
+                "%(latitude)s). Only routes in %(area)s can be imported.",
+                "%(where)s goes outside %(area)s: %(count)d of its %(total)d "
+                "points are out, starting with point %(number)d (%(longitude)s, "
+                "%(latitude)s). Only routes in %(area)s can be imported.",
+                count,
+            )
+            % {
+                "where": where,
+                "area": area_name,
+                "count": count,
+                "total": len(points),
+                "number": number,
+                "longitude": longitude,
+                "latitude": latitude,
+            }
         )
 
 

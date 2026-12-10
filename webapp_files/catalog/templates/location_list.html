@@ -1,9 +1,10 @@
 {% extends "base_generic.html" %}
+{% load i18n %}
 
-{% block title %}Locations{% endblock %}
+{% block title %}{% translate "Locations" %}{% endblock %}
 
 {% block content %}
-  <h1>Locations</h1>
+  <h1>{% translate "Locations" %}</h1>
 
   {% if location_list %}
     <ul>
@@ -12,6 +13,6 @@
       {% endfor %}
     </ul>
   {% else %}
-    <p>There are no locations yet.</p>
+    <p>{% translate "There are no locations yet." %}</p>
   {% endif %}
 {% endblock %}

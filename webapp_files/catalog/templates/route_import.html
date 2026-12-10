@@ -1,7 +1,7 @@
 {% extends "base_generic.html" %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}{% if route %}Update {{ route.name }}{% else %}Import a route{% endif %}{% endblock %}
+{% block title %}{% if route %}{% blocktranslate trimmed with route_name=route.name %}Update {{ route_name }}{% endblocktranslate %}{% else %}{% translate "Import a route" %}{% endif %}{% endblock %}
 
 {% block page_css %}
   <link rel="stylesheet" href="{% static 'catalog/css/pages/auth.css' %}">
@@ -10,13 +10,15 @@
 {% block content %}
   <section class="auth-card" aria-labelledby="import-title">
     {# The same page updates an existing route when the view passes `route`. #}
-    <h1 id="import-title" class="auth-title">{% if route %}Update {{ route.name }}{% else %}Import a route{% endif %}</h1>
+    <h1 id="import-title" class="auth-title">{% if route %}{% blocktranslate trimmed with route_name=route.name %}Update {{ route_name }}{% endblocktranslate %}{% else %}{% translate "Import a route" %}{% endif %}</h1>
     <p class="auth-subtitle">
-      {% if route %}Upload a new file to replace this route's line. Its feedback stays.{% endif %}
+      {% if route %}{% translate "Upload a new file to replace this route's line. Its feedback stays." %}{% endif %}
+      {% blocktranslate trimmed %}
       Draw your route as a line on
       <a href="https://geojson.io" target="_blank" rel="noopener">geojson.io</a>,
       then choose Save → GeoJSON and upload the file here.
       Routes must stay within {{ area_name }}.
+      {% endblocktranslate %}
     </p>
 
     {% if form.non_field_errors %}
@@ -42,8 +44,8 @@
         </div>
       {% endfor %}
 
-      <button type="submit" class="auth-submit">{% if route %}Save changes{% else %}Import route{% endif %}</button>
-      <a class="auth-secondary" href="{% if route %}{{ route.get_absolute_url }}{% else %}{% url 'route-list' %}{% endif %}">Cancel</a>
+      <button type="submit" class="auth-submit">{% if route %}{% translate "Save changes" %}{% else %}{% translate "Import route" %}{% endif %}</button>
+      <a class="auth-secondary" href="{% if route %}{{ route.get_absolute_url }}{% else %}{% url 'route-list' %}{% endif %}">{% translate "Cancel" %}</a>
     </form>
   </section>
 {% endblock %}

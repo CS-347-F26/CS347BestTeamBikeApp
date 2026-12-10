@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+{% load i18n %}<html lang="{{ LANGUAGE_CODE|default:"en" }}">
 
 <head>
     <title>{% block title %}Bike Transit{% endblock %}</title>
@@ -20,6 +20,10 @@
          A page adds its own file by overriding the page_css block. -->
     {% load static %}
     <link rel="stylesheet" href="{% static 'catalog/css/main.css' %}">
+    <!-- Translations for our JavaScript (claim I170): defines gettext() and
+         interpolate() in the current language. Loaded first, without defer,
+         so every page script can use them. -->
+    <script src="{% url 'javascript-catalog' %}"></script>
     {% block page_css %}{% endblock %}
     {% block extra_head %}{% endblock %}
     {% if user.is_authenticated %}
@@ -41,23 +45,23 @@
 </script>
 
 <body class="{% block body_class %}{% endblock %}">
-    <a class="visually-hidden-focusable" href="#main-content">Skip to main content</a>
+    <a class="visually-hidden-focusable" href="#main-content">{% translate "Skip to main content" %}</a>
     <header class="app-header">
         <!-- Bootstrap navbar with no navbar-expand-* class, so the menu stays
              behind the "Menu" button at every screen width (desktop comes later).
              The brand is on the left and the "Menu" button on the right.
              data-bs-theme="dark" makes the brand and close X white.
              The menu is a Bootstrap "offcanvas" panel that slides in from the right. -->
-        <nav class="navbar" data-bs-theme="dark" aria-label="Main">
+        <nav class="navbar" data-bs-theme="dark" aria-label="{% translate "Main" %}">
             <div class="container-fluid justify-content-between">
                 <a class="navbar-brand" href="{% url 'landing' %}">Bike Transit</a>
                 <button class="app-menu-toggle" type="button" data-bs-toggle="offcanvas" data-bs-target="#main-nav"
-                    aria-controls="main-nav" aria-expanded="false">Menu</button>
+                    aria-controls="main-nav" aria-expanded="false">{% translate "Menu" %}</button>
                 <div class="offcanvas offcanvas-end app-menu" tabindex="-1" id="main-nav"
                     aria-labelledby="main-nav-title">
                     <div class="offcanvas-header">
-                        <h2 class="offcanvas-title h5" id="main-nav-title">Menu</h2>
-                        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close menu"></button>
+                        <h2 class="offcanvas-title h5" id="main-nav-title">{% translate "Menu" %}</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{% translate "Close menu" %}"></button>
                     </div>
                     <div class="offcanvas-body">
                     {% block sidebar %}
@@ -65,50 +69,77 @@
                     {% with name=request.resolver_match.url_name %}
                     <ul class="nav nav-pills flex-column">
                         <li class="nav-item">
-                            {% if name == 'landing' %}<a class="nav-link active" aria-current="page"{% else %}<a class="nav-link"{% endif %} href="{% url 'landing' %}">Home</a>
+                            {% if name == 'landing' %}<a class="nav-link active" aria-current="page"{% else %}<a class="nav-link"{% endif %} href="{% url 'landing' %}">{% translate "Home" %}</a>
                         </li>
                         <li class="nav-item">
-                            {% if name == 'map' %}<a class="nav-link active" aria-current="page"{% else %}<a class="nav-link"{% endif %} href="{% url 'map' %}">Map</a>
+                            {% if name == 'map' %}<a class="nav-link active" aria-current="page"{% else %}<a class="nav-link"{% endif %} href="{% url 'map' %}">{% translate "Map" %}</a>
                         </li>
                         <li class="nav-item">
-                            {% if name == 'route-list' or name == 'route-detail' %}<a class="nav-link active" aria-current="page"{% else %}<a class="nav-link"{% endif %} href="{% url 'route-list' %}">Routes</a>
+                            {% if name == 'route-list' or name == 'route-detail' %}<a class="nav-link active" aria-current="page"{% else %}<a class="nav-link"{% endif %} href="{% url 'route-list' %}">{% translate "Routes" %}</a>
                         </li>
                         {% if user.is_authenticated %}
                         <li class="nav-item">
-                            {% if name == 'route-import' %}<a class="nav-link active" aria-current="page"{% else %}<a class="nav-link"{% endif %} href="{% url 'route-import' %}">Import a route</a>
+                            {% if name == 'route-import' %}<a class="nav-link active" aria-current="page"{% else %}<a class="nav-link"{% endif %} href="{% url 'route-import' %}">{% translate "Import a route" %}</a>
                         </li>
                         {% endif %}
                         <li class="nav-item">
-                            {% if name == 'location-list' or name == 'location-detail' %}<a class="nav-link active" aria-current="page"{% else %}<a class="nav-link"{% endif %} href="{% url 'location-list' %}">Locations</a>
+                            {% if name == 'location-list' or name == 'location-detail' %}<a class="nav-link active" aria-current="page"{% else %}<a class="nav-link"{% endif %} href="{% url 'location-list' %}">{% translate "Locations" %}</a>
                         </li>
                         <li class="nav-item">
-                            {% if name == 'trip-new' %}<a class="nav-link active" aria-current="page"{% else %}<a class="nav-link"{% endif %} href="{% url 'trip-new' %}">Plan a trip</a>
+                            {% if name == 'trip-new' %}<a class="nav-link active" aria-current="page"{% else %}<a class="nav-link"{% endif %} href="{% url 'trip-new' %}">{% translate "Plan a trip" %}</a>
                         </li>
                         <li class="nav-item">
-                            {% if name == 'help' %}<a class="nav-link active" aria-current="page"{% else %}<a class="nav-link"{% endif %} href="{% url 'help' %}">Help</a>
+                            {% if name == 'help' %}<a class="nav-link active" aria-current="page"{% else %}<a class="nav-link"{% endif %} href="{% url 'help' %}">{% translate "Help" %}</a>
                         </li>
                         <li class="nav-item">
-                            {% if name == 'feedback-route-selection' or name == 'feedback-form' or name == 'feedback-confirmation' or name == 'post-ride-feedback-prompt' %}<a class="nav-link active" aria-current="page"{% else %}<a class="nav-link"{% endif %} href="{% url 'feedback-route-selection' %}">Feedback</a>
+                            {% if name == 'feedback-route-selection' or name == 'feedback-form' or name == 'feedback-confirmation' or name == 'post-ride-feedback-prompt' %}<a class="nav-link active" aria-current="page"{% else %}<a class="nav-link"{% endif %} href="{% url 'feedback-route-selection' %}">{% translate "Feedback" %}</a>
                         </li>
                         {% if user.is_authenticated %}
                         <li class="nav-item">
-                            {% if name == 'profile' or name == 'profile-edit' or name == 'profile-delete' or name == 'password_change' or name == 'password_change_done' %}<a class="nav-link active" aria-current="page"{% else %}<a class="nav-link"{% endif %} href="{% url 'profile' %}">Profile</a>
+                            {% if name == 'profile' or name == 'profile-edit' or name == 'profile-delete' or name == 'password_change' or name == 'password_change_done' %}<a class="nav-link active" aria-current="page"{% else %}<a class="nav-link"{% endif %} href="{% url 'profile' %}">{% translate "Profile" %}</a>
                         </li>
                         <li class="nav-item">
                             <form method="post" action="{% url 'logout' %}">
                                 {% csrf_token %}
-                                <button type="submit" class="nav-link">Log out</button>
+                                <button type="submit" class="nav-link">{% translate "Log out" %}</button>
                             </form>
                         </li>
                         {% else %}
                         {% url 'login' as login_url %}
                         <li class="nav-item">
-                            {% if name == 'login' %}<a class="nav-link active" aria-current="page"{% else %}<a class="nav-link"{% endif %} href="{{ login_url }}{% if request.path != login_url %}?next={{ request.path }}{% endif %}">Log in</a>
+                            {% if name == 'login' %}<a class="nav-link active" aria-current="page"{% else %}<a class="nav-link"{% endif %} href="{{ login_url }}{% if request.path != login_url %}?next={{ request.path }}{% endif %}">{% translate "Log in" %}</a>
                         </li>
                         {% endif %}
                     </ul>
                     {% endwith %}
                     {% endblock %}
+                    {# Language picker (claim I170). Posts to Django's set_language #}
+                    {# view, which saves the choice in a cookie and sends the rider #}
+                    {# back to this page. Each language is listed in its own language. #}
+                    {% get_current_language as current_language %}
+                    {% get_available_languages as available_languages %}
+                    <form class="app-language" method="post" action="{% url 'set_language' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <label class="app-language-label" for="app-language-select">{% translate "Language" %}</label>
+                        <div class="app-language-row">
+                            <select class="form-select" id="app-language-select" name="language">
+                                {% for code, name in available_languages %}
+                                {% get_language_info for code as lang %}
+                                <option value="{{ code }}" lang="{{ code }}"{% if code == current_language %} selected{% endif %}>{{ lang.name_local|capfirst }}</option>
+                                {% endfor %}
+                            </select>
+                            {# Shown only without JavaScript; with it, picking a language submits the form. #}
+                            <button type="submit" class="app-language-submit">{% translate "Change" %}</button>
+                        </div>
+                    </form>
+                    <script>
+                      (function () {
+                        const form = document.querySelector(".app-language");
+                        form.querySelector(".app-language-submit").hidden = true;
+                        form.querySelector("select").addEventListener("change", () => form.submit());
+                      })();
+                    </script>
                     </div>
                 </div>
             </div>
@@ -124,28 +155,28 @@
          button above still has every page. Icons live in templates/icons/ and
          use fill="currentColor", so they take the link's text color. -->
     {% with name=request.resolver_match.url_name %}
-    <nav class="tab-bar" aria-label="Quick links">
+    <nav class="tab-bar" aria-label="{% translate "Quick links" %}">
         <ul>
             <li>
                 {% if name == 'landing' %}<a class="tab-bar-link active" aria-current="page"{% else %}<a class="tab-bar-link"{% endif %} href="{% url 'landing' %}">
-                    {% include "icons/home.svg" %}<span>Home</span></a>
+                    {% include "icons/home.svg" %}<span>{% translate "Home" %}</span></a>
             </li>
             <li>
                 {% if name == 'map' %}<a class="tab-bar-link active" aria-current="page"{% else %}<a class="tab-bar-link"{% endif %} href="{% url 'map' %}">
-                    {% include "icons/map.svg" %}<span>Map</span></a>
+                    {% include "icons/map.svg" %}<span>{% translate "Map" %}</span></a>
             </li>
             <li>
                 {% if name == 'route-list' or name == 'route-detail' %}<a class="tab-bar-link active" aria-current="page"{% else %}<a class="tab-bar-link"{% endif %} href="{% url 'route-list' %}">
-                    {% include "icons/routes.svg" %}<span>Routes</span></a>
+                    {% include "icons/routes.svg" %}<span>{% translate "Routes" %}</span></a>
             </li>
             <li>
                 {% if user.is_authenticated %}
                 {% if name == 'profile' or name == 'profile-edit' or name == 'profile-delete' or name == 'password_change' or name == 'password_change_done' %}<a class="tab-bar-link active" aria-current="page"{% else %}<a class="tab-bar-link"{% endif %} href="{% url 'profile' %}">
-                    {% include "icons/login.svg" %}<span>Profile</span></a>
+                    {% include "icons/login.svg" %}<span>{% translate "Profile" %}</span></a>
                 {% else %}
                 {% url 'login' as login_url %}
                 {% if name == 'login' %}<a class="tab-bar-link active" aria-current="page"{% else %}<a class="tab-bar-link"{% endif %} href="{{ login_url }}{% if request.path != login_url %}?next={{ request.path }}{% endif %}">
-                    {% include "icons/login.svg" %}<span>Log in</span></a>
+                    {% include "icons/login.svg" %}<span>{% translate "Log in" %}</span></a>
                 {% endif %}
             </li>
         </ul>

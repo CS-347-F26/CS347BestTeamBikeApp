@@ -1,7 +1,7 @@
 {% extends "base_generic.html" %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}BikeWay — Welcome{% endblock %}
+{% block title %}{% translate "BikeWay — Welcome" %}{% endblock %}
 
 {% block page_css %}
   <link rel="stylesheet" href="{% static 'catalog/css/pages/landing.css' %}">
@@ -10,12 +10,14 @@
 {% block content %}
   <section class="hero">
     <h1 class="hero-title">BikeWay</h1>
-    <p class="hero-tagline">Bike Riding Your Way.</p>
+    <p class="hero-tagline">{% translate "Bike Riding Your Way." %}</p>
     <p class="hero-intro">
+      {% blocktranslate trimmed %}
       Welcome to BikeWay! The free app that allows you to map your own routes
       throughout your community. BikeWay is a simple map that emulates a subway
       system. With BikeWay, you can switch and customize your bike rides based on
       comfortability, road type, safety and more.
+      {% endblocktranslate %}
     </p>
 
     {% if user.is_authenticated %}
@@ -23,23 +25,24 @@
               type="button"
               class="landing-install-button"
               data-authenticated="true">
-        Install BikeWay
+        {% translate "Install BikeWay" %}
       </button>
     {% else %}
       <button id="install-app-button"
               type="button"
               class="landing-install-button"
               data-authenticated="false">
-        Install BikeWay
+        {% translate "Install BikeWay" %}
       </button>
     {% endif %}
 
     <p id="ios-install-help" class="mt-2" hidden>
+      {% blocktranslate trimmed %}
       On iPhone or iPad, open Safari's <strong>Share</strong> menu,
       then choose <strong>Add to Home Screen</strong>.
+      {% endblocktranslate %}
     </p>
 
-    {% load static %}
     <script src="{% static 'catalog/js/install-app.js' %}" defer></script>
   </section>
 {% endblock %}

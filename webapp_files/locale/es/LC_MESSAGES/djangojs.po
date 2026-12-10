@@ -1,0 +1,191 @@
+# Spanish (es) Translations for the BikeWay JavaScript (served at /jsi18n/) (claim I170).
+# Edit a msgstr, then run: uv run python manage.py compile_translations
+# See locale/README.md.
+msgid ""
+msgstr ""
+"Project-Id-Version: BikeWay\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: catalog/static/catalog/js/install-app.js:45
+msgid "Open the browser menu and choose Install app or Add to Home screen."
+msgstr "Abre el menú del navegador y elige Instalar app o Agregar a la pantalla de inicio."
+
+#: catalog/static/catalog/js/password-toggle.js:12
+msgid "Show"
+msgstr "Mostrar"
+
+#: catalog/static/catalog/js/password-toggle.js:12
+msgid "Hide"
+msgstr "Ocultar"
+
+#: catalog/static/catalog/js/push.js:70
+msgid "Turn off notifications"
+msgstr "Desactivar notificaciones"
+
+#: catalog/static/catalog/js/push.js:70
+msgid "Turn on notifications"
+msgstr "Activar notificaciones"
+
+#: catalog/static/catalog/js/push.js:76
+msgid "Notifications are on for this device."
+msgstr "Las notificaciones están activadas en este dispositivo."
+
+#: catalog/static/catalog/js/push.js:77
+msgid "Get a reminder to rate your ride, and a nudge if you haven't ridden in a while."
+msgstr "Recibe un recordatorio para calificar tu recorrido y un aviso si hace tiempo que no sales en bici."
+
+#: catalog/static/catalog/js/push.js:88
+msgid "Notifications are blocked. Allow them for this site in your browser settings, then try again."
+msgstr "Las notificaciones están bloqueadas. Permítelas para este sitio en la configuración del navegador y vuelve a intentarlo."
+
+#: catalog/static/catalog/js/push.js:114
+msgid "On iPhone, add BikeWay to your Home Screen (Share, then Add to Home Screen) and open it from there to turn on notifications."
+msgstr "En iPhone, agrega BikeWay a tu pantalla de inicio (Compartir y luego Agregar a la pantalla de inicio) y ábrelo desde ahí para activar las notificaciones."
+
+#: catalog/static/catalog/js/push.js:115
+msgid "This browser can't show notifications."
+msgstr "Este navegador no puede mostrar notificaciones."
+
+#: catalog/static/catalog/js/push.js:119
+msgid "Notifications are blocked. Allow them for this site in your browser settings."
+msgstr "Las notificaciones están bloqueadas. Permítelas para este sitio en la configuración del navegador."
+
+#: catalog/static/catalog/js/push.js:137
+msgid "Something went wrong. Please try again."
+msgstr "Algo salió mal. Inténtalo de nuevo."
+
+#: catalog/static/catalog/js/push.js:142
+msgid "Notifications couldn't be set up in this browser."
+msgstr "No se pudieron configurar las notificaciones en este navegador."
+
+#: catalog/templates/map.html:322 catalog/templates/map.html:325
+msgid "Turn voice guidance off"
+msgstr "Desactivar la guía por voz"
+
+#: catalog/templates/map.html:322 catalog/templates/map.html:325
+msgid "Turn voice guidance on"
+msgstr "Activar la guía por voz"
+
+#: catalog/templates/map.html:349
+msgid "Voice guidance encountered an error. Visual cues are still available."
+msgstr "La guía por voz tuvo un error. Las indicaciones visuales siguen disponibles."
+
+#: catalog/templates/map.html:356
+msgid "Voice guidance could not start. Visual cues are still available."
+msgstr "No se pudo iniciar la guía por voz. Las indicaciones visuales siguen disponibles."
+
+#: catalog/templates/map.html:388
+msgid "Voice guidance is not supported by this browser. Visual cues remain available."
+msgstr "Este navegador no admite la guía por voz. Las indicaciones visuales siguen disponibles."
+
+#: catalog/templates/map.html:411
+msgid "Allow screen to lock"
+msgstr "Permitir que la pantalla se bloquee"
+
+#: catalog/templates/map.html:414
+msgid "Screen wake lock is active. Your browser or device may still release it."
+msgstr "La pantalla se mantendrá encendida. Aun así, tu navegador o dispositivo podría apagarla."
+
+#: catalog/templates/map.html:423 catalog/templates/map.html:438 catalog/templates/map.html:464 catalog/templates/map.html:702
+msgid "Keep screen awake"
+msgstr "Mantener la pantalla encendida"
+
+#: catalog/templates/map.html:428
+msgid "Wake lock paused while this app is in the background. It will retry when you return; background location is not guaranteed."
+msgstr "Se pausó mientras la app está en segundo plano. Se volverá a intentar cuando regreses; la ubicación en segundo plano no está garantizada."
+
+#: catalog/templates/map.html:433
+msgid "The screen wake lock was released. Tap to try again."
+msgstr "La pantalla ya no se mantiene encendida. Toca para intentarlo de nuevo."
+
+#: catalog/templates/map.html:441
+msgid "Could not keep the screen awake. Navigation can continue, but the display may lock."
+msgstr "No se pudo mantener la pantalla encendida. La navegación sigue, pero la pantalla podría bloquearse."
+
+#: catalog/templates/map.html:467
+msgid "The screen may lock according to your device settings."
+msgstr "La pantalla puede bloquearse según la configuración de tu dispositivo."
+
+#: catalog/templates/map.html:537
+msgid "Route end"
+msgstr "Fin de la ruta"
+
+#: catalog/templates/map.html:545
+#, python-format
+msgid "%(route)s · Next stop unavailable"
+msgstr "%(route)s · Próxima parada no disponible"
+
+#: catalog/templates/map.html:549
+#, python-format
+msgid "%(route)s · Next stop: %(stop)s | %(feet)s ft"
+msgstr "%(route)s · Próxima parada: %(stop)s | %(feet)s pies"
+
+#: catalog/templates/map.html:588
+#, python-format
+msgid "Halfway to %(stop)s. %(feet)s feet remaining. %(instruction)s"
+msgstr "Vas a mitad de camino a %(stop)s. Faltan %(feet)s pies. %(instruction)s"
+
+#: catalog/templates/map.html:599
+#, python-format
+msgid "About one quarter of the distance remains to %(stop)s. %(feet)s feet. %(instruction)s"
+msgstr "Falta más o menos un cuarto del camino a %(stop)s. %(feet)s pies. %(instruction)s"
+
+#: catalog/templates/map.html:1076 catalog/templates/map.html:1081 catalog/templates/map.html:610 catalog/templates/map.html:616
+#, python-format
+msgid "Comfort %(rating)s/5"
+msgstr "Comodidad %(rating)s/5"
+
+#: catalog/templates/map.html:611
+msgid "-- ft"
+msgstr "-- pies"
+
+#: catalog/templates/map.html:1078 catalog/templates/map.html:1083 catalog/templates/map.html:618
+#, python-format
+msgid "%(feet)s ft"
+msgstr "%(feet)s pies"
+
+#: catalog/templates/map.html:634
+msgid "Screen wake lock is not supported by this browser."
+msgstr "Este navegador no permite mantener la pantalla encendida."
+
+#: catalog/templates/map.html:667
+msgid "Navigation mode"
+msgstr "Modo navegación"
+
+#: catalog/templates/map.html:676
+#, python-format
+msgid "Starting %(route)s. Voice guidance is on."
+msgstr "Empezando %(route)s. La guía por voz está activada."
+
+#: catalog/templates/map.html:790
+msgid "Available"
+msgstr "Disponible"
+
+#: catalog/templates/map.html:802
+msgid "Continue straight"
+msgstr "Sigue derecho"
+
+#: catalog/templates/map.html:806
+msgid "Turn left"
+msgstr "Gira a la izquierda"
+
+#: catalog/templates/map.html:809
+msgid "Turn right"
+msgstr "Gira a la derecha"
+
+#: catalog/templates/map.html:1189
+msgid "Go"
+msgstr "Ir"
+
+#: catalog/templates/map.html:1216
+#, python-format
+msgid "Comfort: %(rating)s/5"
+msgstr "Comodidad: %(rating)s/5"
+
+#: catalog/templates/map.html:1283
+msgid "Your browser does not support location sharing."
+msgstr "Tu navegador no permite compartir la ubicación."

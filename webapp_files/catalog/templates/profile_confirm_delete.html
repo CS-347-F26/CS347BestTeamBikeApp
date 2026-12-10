@@ -1,7 +1,7 @@
 {% extends "base_generic.html" %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}Delete account{% endblock %}
+{% block title %}{% translate "Delete account" %}{% endblock %}
 
 {% block page_css %}
   <link rel="stylesheet" href="{% static 'catalog/css/pages/auth.css' %}">
@@ -9,18 +9,20 @@
 
 {% block content %}
   <section class="auth-card" aria-labelledby="delete-title">
-    <h1 id="delete-title" class="auth-title">Delete your account?</h1>
+    <h1 id="delete-title" class="auth-title">{% translate "Delete your account?" %}</h1>
 
     <p class="auth-warning">
-      Are you sure you want to delete the account <strong>{{ user.username }}</strong>?
+      {% blocktranslate trimmed with username=user.username %}
+      Are you sure you want to delete the account <strong>{{ username }}</strong>?
       This can't be undone. Your saved routes, previous routes and marked
       locations will be removed.
+      {% endblocktranslate %}
     </p>
 
     <form method="post">
       {% csrf_token %}
-      <button type="submit" class="auth-submit auth-submit--danger">Yes, delete my account</button>
-      <a class="auth-secondary" href="{% url 'profile' %}">Cancel</a>
+      <button type="submit" class="auth-submit auth-submit--danger">{% translate "Yes, delete my account" %}</button>
+      <a class="auth-secondary" href="{% url 'profile' %}">{% translate "Cancel" %}</a>
     </form>
   </section>
 {% endblock %}

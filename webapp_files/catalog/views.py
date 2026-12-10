@@ -15,6 +15,8 @@ from django.db import transaction
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
 from django.utils import timezone
+# Messages shown to the rider are translated (claim I170).
+from django.utils.translation import gettext, ngettext
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 from django.http import HttpResponse
 from pathlib import Path
@@ -86,7 +88,7 @@ def help_page(request):
     return render(
         request,
         "help.html",
-        {"area_name": settings.ROUTE_AREA_NAME},
+        {"area_name": gettext(settings.ROUTE_AREA_NAME)},
     )
 
 
@@ -148,12 +150,17 @@ class RouteListView(generic.ListView):
         # "comfort 3+"].
         summary = []
         if self.query:
-            where = f" in {self.search_in[0]}" if len(self.search_in) == 1 else ""
-            summary.append(f"matching “{self.query}”{where}")
+            if self.search_in == ["name"]:
+                text = gettext("matching “%(query)s” in name")
+            elif self.search_in == ["color"]:
+                text = gettext("matching “%(query)s” in color")
+            else:
+                text = gettext("matching “%(query)s”")
+            summary.append(text % {"query": self.query})
         if self.official:
-            summary.append("official only")
+            summary.append(gettext("official only"))
         if self.min_comfort is not None:
-            summary.append(f"comfort {self.min_comfort}+")
+            summary.append(gettext("comfort %(level)d+") % {"level": self.min_comfort})
         context["filter_summary"] = summary
         for route in context["object_list"]:
             _log_route_loaded(self.request, route, "list")
@@ -212,16 +219,17 @@ def route_import(request):
             result = form.cleaned_data["parsed"]
             routes = save_routes(result.routes, request.user)
             names = ", ".join(route.name for route in routes)
-            message = (
-                f"Imported {len(routes)} route{'s' if len(routes) != 1 else ''}: "
-                f"{names}."
-            )
+            message = ngettext(
+                "Imported %(count)d route: %(names)s.",
+                "Imported %(count)d routes: %(names)s.",
+                len(routes),
+            ) % {"count": len(routes), "names": names}
             if result.skipped:
-                message += (
-                    f" Skipped {result.skipped} feature"
-                    f"{'s' if result.skipped != 1 else ''} that "
-                    f"{'aren’t lines' if result.skipped != 1 else 'isn’t a line'}."
-                )
+                message += " " + ngettext(
+                    "Skipped %(count)d feature that isn’t a line.",
+                    "Skipped %(count)d features that aren’t lines.",
+                    result.skipped,
+                ) % {"count": result.skipped}
             messages.success(request, message)
             if len(routes) == 1:
                 return redirect(routes[0])
@@ -231,7 +239,7 @@ def route_import(request):
     return render(
         request,
         "route_import.html",
-        {"form": form, "area_name": settings.ROUTE_AREA_NAME},
+        {"form": form, "area_name": gettext(settings.ROUTE_AREA_NAME)},
     )
 
 
@@ -255,14 +263,14 @@ def route_edit(request, pk):
         form = RouteImportForm(request.POST, request.FILES, route=route)
         if form.is_valid():
             replace_route(route, form.cleaned_data["parsed"].routes[0])
-            messages.success(request, f"{route.name} was updated.")
+            messages.success(request, gettext("%(route)s was updated.") % {"route": route.name})
             return redirect(route)
     else:
         form = RouteImportForm(route=route)
     return render(
         request,
         "route_import.html",
-        {"form": form, "route": route, "area_name": settings.ROUTE_AREA_NAME},
+        {"form": form, "route": route, "area_name": gettext(settings.ROUTE_AREA_NAME)},
     )
 
 
@@ -274,7 +282,7 @@ def route_delete(request, pk):
     if request.method == "POST":
         name = route.name
         delete_route(route)
-        messages.success(request, f"{name} was deleted.")
+        messages.success(request, gettext("%(route)s was deleted.") % {"route": name})
         return redirect("route-list")
     return render(request, "route_confirm_delete.html", {"route": route})
 
@@ -519,7 +527,7 @@ def profile_edit(request):
 
             user.save()
 
-            messages.success(request, "Your profile was updated.")
+            messages.success(request, gettext("Your profile was updated."))
             return redirect("profile")
     else:
         form = ProfileForm(instance=request.user)
@@ -534,7 +542,7 @@ def profile_delete(request):
         user = request.user
         logout(request)
         user.delete()
-        messages.success(request, "Your account was deleted.")
+        messages.success(request, gettext("Your account was deleted."))
         return redirect("index")
     return render(request, "profile_confirm_delete.html")
 
@@ -565,7 +573,10 @@ def profile_feedback_edit(request, pk):
         form = RouteFeedbackForm(request.POST, instance=feedback)
         if form.is_valid():
             form.save()
-            messages.success(request, f"Your feedback on {feedback.route} was updated.")
+            messages.success(
+                request,
+                gettext("Your feedback on %(route)s was updated.") % {"route": feedback.route},
+            )
             return redirect("profile-feedback-list")
     else:
         form = RouteFeedbackForm(instance=feedback)
@@ -586,7 +597,9 @@ def profile_feedback_delete(request, pk):
     if request.method == "POST":
         route = feedback.route
         feedback.delete()
-        messages.success(request, f"Your feedback on {route} was deleted.")
+        messages.success(
+            request, gettext("Your feedback on %(route)s was deleted.") % {"route": route}
+        )
         return redirect("profile-feedback-list")
     return render(
         request, "profile_feedback_confirm_delete.html", {"feedback": feedback}
@@ -639,7 +652,7 @@ def route_ride_create(request, pk):
     """Record that the rider finished this route (the map's "End route"
     button). send_push_reminders asks for feedback a few minutes later."""
     if not request.user.is_authenticated:
-        return JsonResponse({"error": "Log in to record rides."}, status=401)
+        return JsonResponse({"error": gettext("Log in to record rides.")}, status=401)
     route = get_object_or_404(Route.objects.visible_to(request.user), pk=pk)
     ride = Ride.objects.create(user=request.user, route=route)
     # Fills in the "Previous rides" card on the profile.
@@ -655,7 +668,7 @@ def push_subscriptions(request):
     The body is the JSON from the browser's PushSubscription.toJSON():
     {"endpoint": "https://...", "keys": {"p256dh": "...", "auth": "..."}}."""
     if not request.user.is_authenticated:
-        return JsonResponse({"error": "Log in to turn on notifications."}, status=401)
+        return JsonResponse({"error": gettext("Log in to turn on notifications.")}, status=401)
     try:
         data = json.loads(request.body)
         endpoint = data["endpoint"]
@@ -663,7 +676,7 @@ def push_subscriptions(request):
         if len(endpoint) > 1000:
             raise ValidationError("Endpoint too long.")
     except (ValueError, KeyError, TypeError, ValidationError):
-        return JsonResponse({"error": "Not a valid push subscription."}, status=400)
+        return JsonResponse({"error": gettext("Not a valid push subscription.")}, status=400)
 
     if request.method == "DELETE":
         PushSubscription.objects.filter(user=request.user, endpoint=endpoint).delete()
@@ -677,7 +690,7 @@ def push_subscriptions(request):
         if not (0 < len(p256dh) <= 200 and 0 < len(auth) <= 100):
             raise ValueError
     except (KeyError, TypeError, ValueError):
-        return JsonResponse({"error": "Not a valid push subscription."}, status=400)
+        return JsonResponse({"error": gettext("Not a valid push subscription.")}, status=400)
 
     # One browser has one endpoint; if another account used this browser
     # before, it now belongs to whoever is logged in.

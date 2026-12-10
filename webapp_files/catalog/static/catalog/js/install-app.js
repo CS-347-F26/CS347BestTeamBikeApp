@@ -42,7 +42,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (installHelp) {
       installHelp.textContent =
-        "Open the browser menu and choose Install app or Add to Home screen.";
+        gettext("Open the browser menu and choose Install app or Add to Home screen.");
       installHelp.hidden = false;
     }
   });

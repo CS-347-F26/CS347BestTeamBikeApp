@@ -1,7 +1,7 @@
 {% extends "base_generic.html" %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}Map{% endblock %}
+{% block title %}{% translate "Map" %}{% endblock %}
 
 {% block page_css %}
   <link rel="stylesheet" href="{% static 'catalog/css/pages/map.css' %}">
@@ -19,23 +19,23 @@
 
 {% block content %}
   <header class="map-intro">
-    <h1>Bike Transit Map</h1>
-    <p>Explore bike routes and locations around Harrisonburg, Virginia.</p>
+    <h1>{% translate "Bike Transit Map" %}</h1>
+    <p>{% translate "Explore bike routes and locations around Harrisonburg, Virginia." %}</p>
   </header>
 
   <div id="navigation-ui" hidden>
     <div id="navigation-options" aria-live="polite"></div>
 
     <button id="end-navigation" type="button">
-      End route
+      {% translate "End route" %}
     </button>
 
     <button
       id="voice-guidance-toggle"
       type="button"
-      aria-label="Turn voice guidance off"
+      aria-label="{% translate "Turn voice guidance off" %}"
       aria-pressed="true"
-      title="Turn voice guidance off"
+      title="{% translate "Turn voice guidance off" %}"
     >🔈</button>
     <p id="voice-guidance-status" role="status" aria-live="polite" hidden></p>
 
@@ -44,7 +44,7 @@
       type="button"
       aria-pressed="false"
     >
-      Keep screen awake
+      {% translate "Keep screen awake" %}
     </button>
     <p id="wake-lock-status" role="status" aria-live="polite" hidden></p>
 
@@ -57,21 +57,23 @@
   <div
     id="bike-map"
     role="region"
-    aria-label="Map of bike routes and locations"
+    aria-label="{% translate "Map of bike routes and locations" %}"
     style="width: 100%; height: min(70vh, 680px); min-height: 360px;"
   ></div>
   <p id="map-error" class="map-attribution" role="status" hidden>
-    The map tiles could not be loaded. Please try again later.
+    {% translate "The map tiles could not be loaded. Please try again later." %}
   </p>
   <p class="map-attribution">
+    {% blocktranslate trimmed %}
     Map data by <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>,
     <a href="https://openmaptiles.org/">OpenMapTiles</a>, and
     <a href="https://openfreemap.org/">OpenFreeMap</a>.
     Harrisonburg routes and named waypoints are shown on the map.
+    {% endblocktranslate %}
   </p>
   <section class="route-glossary" aria-labelledby="route-glossary-title">
-    <h2 id="route-glossary-title">Route glossary</h2>
-    <p>Main routes are solid; dashed subroutes use their main route's color.</p>
+    <h2 id="route-glossary-title">{% translate "Route glossary" %}</h2>
+    <p>{% translate "Main routes are solid; dashed subroutes use their main route's color." %}</p>
     <ul class="route-glossary-list">
       {% for route in map_data.routes %}
         {% if route.is_official and route.route_type == "main" %}
@@ -317,10 +319,10 @@
       voiceGuidanceToggle.setAttribute("aria-pressed", String(enabled));
       voiceGuidanceToggle.setAttribute(
         "aria-label",
-        enabled ? "Turn voice guidance off" : "Turn voice guidance on"
+        enabled ? gettext("Turn voice guidance off") : gettext("Turn voice guidance on")
       );
       voiceGuidanceToggle.title =
-        enabled ? "Turn voice guidance off" : "Turn voice guidance on";
+        enabled ? gettext("Turn voice guidance off") : gettext("Turn voice guidance on");
     }
 
     function cancelVoiceGuidance() {
@@ -337,20 +339,21 @@
 
       try {
         const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = document.documentElement.lang || "en";
         utterance.onerror = (event) => {
           if (event.error === "canceled" || event.error === "interrupted") {
             return;
           }
 
           voiceGuidanceStatus.textContent =
-            "Voice guidance encountered an error. Visual cues are still available.";
+            gettext("Voice guidance encountered an error. Visual cues are still available.");
           voiceGuidanceStatus.hidden = false;
           console.error("Voice guidance failed", event.error);
         };
         window.speechSynthesis.speak(utterance);
       } catch (error) {
         voiceGuidanceStatus.textContent =
-          "Voice guidance could not start. Visual cues are still available.";
+          gettext("Voice guidance could not start. Visual cues are still available.");
         voiceGuidanceStatus.hidden = false;
         console.error("Voice guidance could not start", error);
       }
@@ -382,7 +385,7 @@
     updateVoiceGuidanceToggle();
     if (!speechSupported) {
       voiceGuidanceStatus.textContent =
-        "Voice guidance is not supported by this browser. Visual cues remain available.";
+        gettext("Voice guidance is not supported by this browser. Visual cues remain available.");
     }
 
     async function requestScreenWakeLock() {
@@ -405,10 +408,10 @@
         }
 
         screenWakeLock = wakeLock;
-        wakeLockToggle.textContent = "Allow screen to lock";
+        wakeLockToggle.textContent = gettext("Allow screen to lock");
         wakeLockToggle.setAttribute("aria-pressed", "true");
         wakeLockStatus.textContent =
-          "Screen wake lock is active. Your browser or device may still release it.";
+          gettext("Screen wake lock is active. Your browser or device may still release it.");
         wakeLockStatus.hidden = false;
 
         wakeLock.addEventListener("release", () => {
@@ -417,25 +420,25 @@
           }
 
           screenWakeLock = null;
-          wakeLockToggle.textContent = "Keep screen awake";
+          wakeLockToggle.textContent = gettext("Keep screen awake");
           wakeLockToggle.setAttribute("aria-pressed", "false");
 
           if (keepScreenAwake && document.hidden) {
             wakeLockStatus.textContent =
-              "Wake lock paused while this app is in the background. It will retry when you return; background location is not guaranteed.";
+              gettext("Wake lock paused while this app is in the background. It will retry when you return; background location is not guaranteed.");
             wakeLockStatus.hidden = false;
           } else if (keepScreenAwake) {
             keepScreenAwake = false;
             wakeLockStatus.textContent =
-              "The screen wake lock was released. Tap to try again.";
+              gettext("The screen wake lock was released. Tap to try again.");
           }
         });
       } catch (error) {
         keepScreenAwake = false;
-        wakeLockToggle.textContent = "Keep screen awake";
+        wakeLockToggle.textContent = gettext("Keep screen awake");
         wakeLockToggle.setAttribute("aria-pressed", "false");
         wakeLockStatus.textContent =
-          "Could not keep the screen awake. Navigation can continue, but the display may lock.";
+          gettext("Could not keep the screen awake. Navigation can continue, but the display may lock.");
         wakeLockStatus.hidden = false;
         console.error("Screen wake lock request failed", error);
       } finally {
@@ -458,10 +461,10 @@
       if (keepScreenAwake) {
         keepScreenAwake = false;
         releaseScreenWakeLock();
-        wakeLockToggle.textContent = "Keep screen awake";
+        wakeLockToggle.textContent = gettext("Keep screen awake");
         wakeLockToggle.setAttribute("aria-pressed", "false");
         wakeLockStatus.textContent =
-          "The screen may lock according to your device settings.";
+          gettext("The screen may lock according to your device settings.");
         wakeLockStatus.hidden = false;
         return;
       }
@@ -531,7 +534,7 @@
 
       return {
         key: `${route.id}:${stop.index}:${direction}`,
-        stopName: stop.name || "Route end",
+        stopName: stop.name || gettext("Route end"),
         distanceFeet,
       };
     }
@@ -539,10 +542,14 @@
     function formatNextStop(route, longitude, latitude, heading) {
       const cue = getNextStopCue(route, longitude, latitude, heading);
       if (!cue) {
-        return `${route.name} · Next stop unavailable`;
+        return interpolate(gettext("%(route)s · Next stop unavailable"), { route: route.name }, true);
       }
 
-      return `${route.name} · Next stop: ${cue.stopName} | ${Math.round(cue.distanceFeet)} ft`;
+      return interpolate(
+        gettext("%(route)s · Next stop: %(stop)s | %(feet)s ft"),
+        { route: route.name, stop: cue.stopName, feet: Math.round(cue.distanceFeet) },
+        true
+      );
     }
 
     function updateVoiceGuidance(route, longitude, latitude, heading, instruction) {
@@ -577,14 +584,22 @@
       if (!instructionState.halfAnnounced && progressRatio <= 0.5) {
         instructionState.halfAnnounced = true;
         speakNavigationCue(
-          `Halfway to ${cue.stopName}. ${Math.round(cue.distanceFeet)} feet remaining. ${instruction}`
+          interpolate(
+            gettext("Halfway to %(stop)s. %(feet)s feet remaining. %(instruction)s"),
+            { stop: cue.stopName, feet: Math.round(cue.distanceFeet), instruction },
+            true
+          )
         );
       }
 
       if (!instructionState.quarterAnnounced && progressRatio <= 0.25) {
         instructionState.quarterAnnounced = true;
         speakNavigationCue(
-          `About one quarter of the distance remains to ${cue.stopName}. ${Math.round(cue.distanceFeet)} feet. ${instruction}`
+          interpolate(
+            gettext("About one quarter of the distance remains to %(stop)s. %(feet)s feet. %(instruction)s"),
+            { stop: cue.stopName, feet: Math.round(cue.distanceFeet), instruction },
+            true
+          )
         );
       }
     }
@@ -592,15 +607,15 @@
     function updateNavigationSummary(route, nearest) {
       if (!nearest) {
         navigationComfort.textContent =
-          `Comfort ${route.comfortability}/5`;
-        navigationDistance.textContent = "-- ft";
+          interpolate(gettext("Comfort %(rating)s/5"), { rating: route.comfortability }, true);
+        navigationDistance.textContent = gettext("-- ft");
         return;
       }
 
       navigationComfort.textContent =
-        `Comfort ${route.comfortability}/5`;
+        interpolate(gettext("Comfort %(rating)s/5"), { rating: route.comfortability }, true);
       navigationDistance.textContent =
-        `${Math.round(nearest.distanceFeet)} ft`;
+        interpolate(gettext("%(feet)s ft"), { feet: Math.round(nearest.distanceFeet) }, true);
     }
 
     function startNavigation(selectedRoute) {
@@ -616,7 +631,7 @@
       wakeLockStatus.hidden = "wakeLock" in navigator;
       if (!("wakeLock" in navigator)) {
         wakeLockStatus.textContent =
-          "Screen wake lock is not supported by this browser.";
+          gettext("Screen wake lock is not supported by this browser.");
       }
 
       if (currentGpsPosition) {
@@ -649,7 +664,7 @@
       routeBar.textContent =
         selectedRoute
           ? selectedRoute.name
-          : "Navigation mode";
+          : gettext("Navigation mode");
 
       routeBar.style.backgroundColor =
         selectedRoute?.color || "#084c61";
@@ -658,7 +673,7 @@
 
       if (selectedRoute) {
         speakNavigationCue(
-          `Starting ${selectedRoute.name}. Voice guidance is on.`
+          interpolate(gettext("Starting %(route)s. Voice guidance is on."), { route: selectedRoute.name }, true)
         );
         updateNavigationSummary(
           selectedRoute,
@@ -684,7 +699,7 @@
       cancelVoiceGuidance();
       keepScreenAwake = false;
       releaseScreenWakeLock();
-      wakeLockToggle.textContent = "Keep screen awake";
+      wakeLockToggle.textContent = gettext("Keep screen awake");
       wakeLockToggle.setAttribute("aria-pressed", "false");
       wakeLockToggle.disabled = false;
       wakeLockStatus.hidden = true;
@@ -772,7 +787,7 @@
       outgoingHeading
     ) {
       if (incomingHeading === null) {
-        return "Available";
+        return gettext("Available");
       }
 
       let angle =
@@ -784,14 +799,14 @@
         180;
 
       if (Math.abs(angle) <= 35) {
-        return "Continue straight";
+        return gettext("Continue straight");
       }
 
       if (angle < 0) {
-        return "Turn left";
+        return gettext("Turn left");
       }
 
-      return "Turn right";
+      return gettext("Turn right");
     }
 
     function updateNavigationOptions(
@@ -1058,14 +1073,14 @@
         nearest.distanceFeet <= onRouteThresholdFeet
       ) {
         navigationComfort.textContent =
-          `Comfort ${activeNavigationRoute.comfortability}/5`;
+          interpolate(gettext("Comfort %(rating)s/5"), { rating: activeNavigationRoute.comfortability }, true);
         navigationDistance.textContent =
-          `${Math.round(nearest.distanceFeet)} ft`;
+          interpolate(gettext("%(feet)s ft"), { feet: Math.round(nearest.distanceFeet) }, true);
       } else {
         navigationComfort.textContent =
-          `Comfort ${activeNavigationRoute.comfortability}/5`;
+          interpolate(gettext("Comfort %(rating)s/5"), { rating: activeNavigationRoute.comfortability }, true);
         navigationDistance.textContent =
-          `${Math.round(nearest.distanceFeet)} ft`;
+          interpolate(gettext("%(feet)s ft"), { feet: Math.round(nearest.distanceFeet) }, true);
       }
     });
 
@@ -1171,7 +1186,7 @@
         popup.addTo(map);
       }
 
-      function addRouteGoButton(content, route, label = "Go") {
+      function addRouteGoButton(content, route, label = gettext("Go")) {
         const goButton = document.createElement("button");
         goButton.type = "button";
         goButton.textContent = label;
@@ -1198,7 +1213,7 @@
 
         const comfort = document.createElement("p");
         comfort.textContent =
-          `Comfort: ${feature.properties.comfortability}/5`;
+          interpolate(gettext("Comfort: %(rating)s/5"), { rating: feature.properties.comfortability }, true);
 
         content.append(routeName, comfort);
         addRouteGoButton(content, selectedRoute);
@@ -1265,7 +1280,7 @@
 
       if (!navigator.geolocation) { // check if the browser supports geolocation
         mapError.textContent =
-          "Your browser does not support location sharing.";
+          gettext("Your browser does not support location sharing.");
         mapError.hidden = false;
       } else if (isLoggedIn) { // the user is logged in
         if (locationSharingEnabled) {

@@ -9,7 +9,7 @@ document.querySelectorAll(".password-toggle").forEach(function (toggle) {
   toggle.addEventListener("click", function () {
     const showing = input.type === "text";
     input.type = showing ? "password" : "text";
-    toggle.textContent = showing ? "Show" : "Hide";
+    toggle.textContent = showing ? gettext("Show") : gettext("Hide");
     toggle.setAttribute("aria-pressed", String(!showing));
   });
 });
