@@ -325,6 +325,11 @@ body.navigation-mode {
   gap: 0.5rem;
 }
 
+
+/* Changing map links for accessibility */
+.map-attribution a {
+  color: black;
+}
 /* Wider screens get a taller map. */
 @media (min-width: 36rem) {
   #bike-map {
@@ -332,3 +337,5 @@ body.navigation-mode {
     min-height: 360px;
   }
 }
+
+

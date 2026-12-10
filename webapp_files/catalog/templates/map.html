@@ -69,7 +69,7 @@
     <a href="https://openfreemap.org/">OpenFreeMap</a>.
     Harrisonburg routes and named waypoints are shown on the map.
   </p>
-  <section class="route-glossary" aria-labelledby="route-glossary-title">
+  <!-- <section class="route-glossary" aria-labelledby="route-glossary-title">
     <h2 id="route-glossary-title">Route glossary</h2>
     <p>Main routes are solid; dashed subroutes use their main route's color.</p>
     <ul class="route-glossary-list">
@@ -86,7 +86,7 @@
         {% endif %}
       {% endfor %}
     </ul>
-  </section>
+  </section> -->
 
   {% if user.is_authenticated %}
     {# push.js POSTs here when End route is tapped; it swaps 0 for the route id. #}
@@ -130,8 +130,8 @@
 
     const mapIntro =
       document.querySelector(".map-intro");
-    const routeGlossary =
-      document.querySelector(".route-glossary");
+    // const routeGlossary =
+    //   document.querySelector(".route-glossary");
     const tabBar =
       document.querySelector(".tab-bar");
 
@@ -630,7 +630,7 @@
 
       navigationUi.hidden = false;
       mapIntro.hidden = true;
-      routeGlossary.hidden = true;
+      // routeGlossary.hidden = true;
 
       if (tabBar) {
         tabBar.hidden = true;
@@ -708,7 +708,7 @@
 
       navigationUi.hidden = true;
       mapIntro.hidden = false;
-      routeGlossary.hidden = false;
+      // routeGlossary.hidden = true;
 
       if (tabBar) {
         tabBar.hidden = false;
