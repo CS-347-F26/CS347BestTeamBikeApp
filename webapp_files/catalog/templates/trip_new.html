@@ -1,0 +1,18 @@
+{% extends "base_generic.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Plan a trip" %}{% endblock %}
+
+{% block content %}
+  <section class="container py-4">
+    <h1>{% translate "Plan a trip" %}</h1>
+    <p>
+      {% blocktranslate trimmed %}
+      Trip planning between an origin and destination is not available yet.
+      To follow an existing bike route, open the map, select its line, and
+      choose Go.
+      {% endblocktranslate %}
+    </p>
+    <a class="btn btn-primary" href="{% url 'map' %}">{% translate "Explore the map" %}</a>
+  </section>
+{% endblock %}

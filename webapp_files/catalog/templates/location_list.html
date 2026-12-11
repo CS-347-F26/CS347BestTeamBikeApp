@@ -1,0 +1,20 @@
+{% extends "base_generic.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Locations" %}{% endblock %}
+
+{% block content %}
+  <section class="container py-4">
+    <h1>{% translate "Locations" %}</h1>
+    <ul>
+      {% for location in object_list %}
+        <li>
+          <a href="{% url 'location-detail' location.pk %}">{{ location.name }}</a>
+          ({{ location.latitude }}, {{ location.longitude }})
+        </li>
+      {% empty %}
+        <li>{% translate "No locations are available yet." %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endblock %}

@@ -62,6 +62,11 @@
     aria-label="{% translate "Map of bike routes and locations" %}"
     style="width: 100%; height: min(70vh, 680px); min-height: 360px;"
   ></div>
+  <p class="map-attribution">
+    {% blocktranslate trimmed %}
+    Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.
+    {% endblocktranslate %}
+  </p>
   <p id="map-error" class="map-attribution" role="status" hidden>
     {% translate "The map tiles could not be loaded. Please try again later." %}
   </p>
