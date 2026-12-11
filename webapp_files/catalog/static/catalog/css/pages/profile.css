@@ -258,6 +258,24 @@
   color: var(--color-primary);
 }
 
+/* Log out is a <button> inside a form (logout must be a POST), so reset the
+   browser's button look to match the link buttons above it. */
+.pf-logout {
+  margin: 0;
+}
+
+.pf-logout .pf-btn {
+  width: 100%;
+  background-color: transparent;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pf-logout .pf-btn:hover {
+  background-color: var(--color-background);
+}
+
 .pf-btn:focus-visible,
 .pf-delete a:focus-visible {
   outline: 3px solid var(--color-focus);

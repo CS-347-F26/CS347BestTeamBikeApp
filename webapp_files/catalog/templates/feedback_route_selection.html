@@ -1,7 +1,7 @@
 {% extends "base_generic.html" %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}Feedback{% endblock %}
+{% block title %}{% translate "Feedback" %}{% endblock %}
 
 {% block page_css %}
   <link rel="stylesheet" href="{% static 'catalog/css/pages/route-rows.css' %}">
@@ -10,8 +10,8 @@
 
 {% block content %}
   <header class="page-title-band">
-    <h1>Feedback</h1>
-    <p>Pick a route to tell us how it felt.</p>
+    <h1>{% translate "Feedback" %}</h1>
+    <p>{% translate "Pick a route to tell us how it felt." %}</p>
   </header>
 
   {# One row per route. The whole row is a link to that route's feedback form. #}
@@ -20,9 +20,7 @@
     {% for route in route_list %}
       <li class="route-row route-color--{{ route.color|lower }} feedback-row">
         <a class="feedback-link" href="{% url 'feedback-form' route.pk %}">
-          <span class="visually-hidden">Give feedback on the </span>
-          <span class="feedback-name">{{ route.name }}</span>
-          <span class="visually-hidden"> route</span>
+          {% blocktranslate trimmed with route_name=route.name %}<span class="visually-hidden">Give feedback on the </span><span class="feedback-name">{{ route_name }}</span><span class="visually-hidden"> route</span>{% endblocktranslate %}
           <span class="feedback-chevron" aria-hidden="true">&rsaquo;</span>
         </a>
       </li>
@@ -32,49 +30,37 @@
       {# route ids 1-6, which don't exist yet (they show the 404 page). #}
       <li class="route-row route-color--red feedback-row">
         <a class="feedback-link" href="{% url 'feedback-form' 1 %}">
-          <span class="visually-hidden">Give feedback on the </span>
-          <span class="feedback-name">Red</span>
-          <span class="visually-hidden"> route</span>
+          {% blocktranslate trimmed with route_name="Red" %}<span class="visually-hidden">Give feedback on the </span><span class="feedback-name">{{ route_name }}</span><span class="visually-hidden"> route</span>{% endblocktranslate %}
           <span class="feedback-chevron" aria-hidden="true">&rsaquo;</span>
         </a>
       </li>
       <li class="route-row route-color--yellow feedback-row">
         <a class="feedback-link" href="{% url 'feedback-form' 2 %}">
-          <span class="visually-hidden">Give feedback on the </span>
-          <span class="feedback-name">Yellow</span>
-          <span class="visually-hidden"> route</span>
+          {% blocktranslate trimmed with route_name="Yellow" %}<span class="visually-hidden">Give feedback on the </span><span class="feedback-name">{{ route_name }}</span><span class="visually-hidden"> route</span>{% endblocktranslate %}
           <span class="feedback-chevron" aria-hidden="true">&rsaquo;</span>
         </a>
       </li>
       <li class="route-row route-color--black feedback-row">
         <a class="feedback-link" href="{% url 'feedback-form' 3 %}">
-          <span class="visually-hidden">Give feedback on the </span>
-          <span class="feedback-name">Black</span>
-          <span class="visually-hidden"> route</span>
+          {% blocktranslate trimmed with route_name="Black" %}<span class="visually-hidden">Give feedback on the </span><span class="feedback-name">{{ route_name }}</span><span class="visually-hidden"> route</span>{% endblocktranslate %}
           <span class="feedback-chevron" aria-hidden="true">&rsaquo;</span>
         </a>
       </li>
       <li class="route-row route-color--purple feedback-row">
         <a class="feedback-link" href="{% url 'feedback-form' 4 %}">
-          <span class="visually-hidden">Give feedback on the </span>
-          <span class="feedback-name">Purple</span>
-          <span class="visually-hidden"> route</span>
+          {% blocktranslate trimmed with route_name="Purple" %}<span class="visually-hidden">Give feedback on the </span><span class="feedback-name">{{ route_name }}</span><span class="visually-hidden"> route</span>{% endblocktranslate %}
           <span class="feedback-chevron" aria-hidden="true">&rsaquo;</span>
         </a>
       </li>
       <li class="route-row route-color--blue feedback-row">
         <a class="feedback-link" href="{% url 'feedback-form' 5 %}">
-          <span class="visually-hidden">Give feedback on the </span>
-          <span class="feedback-name">Blue</span>
-          <span class="visually-hidden"> route</span>
+          {% blocktranslate trimmed with route_name="Blue" %}<span class="visually-hidden">Give feedback on the </span><span class="feedback-name">{{ route_name }}</span><span class="visually-hidden"> route</span>{% endblocktranslate %}
           <span class="feedback-chevron" aria-hidden="true">&rsaquo;</span>
         </a>
       </li>
       <li class="route-row route-color--green feedback-row">
         <a class="feedback-link" href="{% url 'feedback-form' 6 %}">
-          <span class="visually-hidden">Give feedback on the </span>
-          <span class="feedback-name">Green</span>
-          <span class="visually-hidden"> route</span>
+          {% blocktranslate trimmed with route_name="Green" %}<span class="visually-hidden">Give feedback on the </span><span class="feedback-name">{{ route_name }}</span><span class="visually-hidden"> route</span>{% endblocktranslate %}
           <span class="feedback-chevron" aria-hidden="true">&rsaquo;</span>
         </a>
       </li>

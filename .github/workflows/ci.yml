@@ -87,6 +87,7 @@ jobs:
             webapp_files/uv.lock \
             webapp_files/biketransit \
             webapp_files/catalog \
+            webapp_files/locale \
             webapp_files/templates
 
       - name: Copy app and deploy

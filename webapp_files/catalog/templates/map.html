@@ -1,7 +1,7 @@
 {% extends "base_generic.html" %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}Map{% endblock %}
+{% block title %}{% translate "Map" %}{% endblock %}
 
 {% block page_css %}
   <link rel="stylesheet" href="{% static 'catalog/css/pages/map.css' %}">
@@ -19,23 +19,29 @@
 
 {% block content %}
   <header class="map-intro">
-    <h1>Bike Transit Map</h1>
-    <p>Explore bike routes and locations around Harrisonburg, Virginia.</p>
+    <h1>{% translate "Bike Transit Map" %}</h1>
+    <p>{% translate "Explore bike routes and locations around Harrisonburg, Virginia." %}</p>
+    <p><strong>Click on a route or waypoint to get started, and press "Go" to being navigation!</strong></p>
   </header>
 
   <div id="navigation-ui" hidden>
     <div id="navigation-options" aria-live="polite"></div>
+    <nav
+      id="navigation-alternates"
+      aria-label="{% translate 'Alternate routes' %}"
+      hidden
+    ></nav>
 
     <button id="end-navigation" type="button">
-      End route
+      {% translate "End route" %}
     </button>
 
     <button
       id="voice-guidance-toggle"
       type="button"
-      aria-label="Turn voice guidance off"
+      aria-label="{% translate "Turn voice guidance off" %}"
       aria-pressed="true"
-      title="Turn voice guidance off"
+      title="{% translate "Turn voice guidance off" %}"
     >🔈</button>
     <p id="voice-guidance-status" role="status" aria-live="polite" hidden></p>
 
@@ -44,34 +50,29 @@
       type="button"
       aria-pressed="false"
     >
-      Keep screen awake
+      {% translate "Keep screen awake" %}
     </button>
     <p id="wake-lock-status" role="status" aria-live="polite" hidden></p>
 
-    <div id="navigation-summary">
-      <span id="navigation-comfort"></span>
-      <span id="navigation-distance"></span>
-    </div>
   </div>
 
   <div
     id="bike-map"
     role="region"
-    aria-label="Map of bike routes and locations"
+    aria-label="{% translate "Map of bike routes and locations" %}"
     style="width: 100%; height: min(70vh, 680px); min-height: 360px;"
   ></div>
-  <p id="map-error" class="map-attribution" role="status" hidden>
-    The map tiles could not be loaded. Please try again later.
-  </p>
   <p class="map-attribution">
-    Map data by <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>,
-    <a href="https://openmaptiles.org/">OpenMapTiles</a>, and
-    <a href="https://openfreemap.org/">OpenFreeMap</a>.
-    Harrisonburg routes and named waypoints are shown on the map.
+    {% blocktranslate trimmed %}
+    Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.
+    {% endblocktranslate %}
   </p>
-  <!-- <section class="route-glossary" aria-labelledby="route-glossary-title">
-    <h2 id="route-glossary-title">Route glossary</h2>
-    <p>Main routes are solid; dashed subroutes use their main route's color.</p>
+  <p id="map-error" class="map-attribution" role="status" hidden>
+    {% translate "The map tiles could not be loaded. Please try again later." %}
+  </p>
+  <section class="route-glossary" aria-labelledby="route-glossary-title">
+    <h2 id="route-glossary-title">{% translate "Route glossary" %}</h2>
+    <p>{% translate "Main routes are solid; dashed subroutes use their main route's color." %}</p>
     <ul class="route-glossary-list">
       {% for route in map_data.routes %}
         {% if route.is_official and route.route_type == "main" %}
@@ -107,12 +108,8 @@
       document.getElementById("navigation-ui");
     const navigationOptions =
       document.getElementById("navigation-options");
-    const navigationSummary =
-      document.getElementById("navigation-summary");
-    const navigationComfort =
-      document.getElementById("navigation-comfort");
-    const navigationDistance =
-      document.getElementById("navigation-distance");
+    const navigationAlternates =
+      document.getElementById("navigation-alternates");
     const endNavigationButton =
       document.getElementById("end-navigation");
     const wakeLockToggle =
@@ -127,6 +124,7 @@
       "speechSynthesis" in window &&
       "SpeechSynthesisUtterance" in window;
     const shortGuidanceThresholdFeet = 200;
+    const instructionStabilityDelayMs = 3000;
 
     const mapIntro =
       document.querySelector(".map-intro");
@@ -164,7 +162,6 @@
     );
     const waypointAdvanceThresholdFeet = 16.4042;
     const intersectionRadiusFeet = 164.042;
-    const onRouteThresholdFeet = 98.4252;
     const routeProgress = new Map(
       mapData.routes.map((route) => {
         let distanceFeet = 0;
@@ -302,12 +299,15 @@
     let previousNavigationPosition = null;
     let movementHeading = null;
     let currentGpsPosition = null;
-    let lastNearestRoute = null;
     let screenWakeLock = null;
     let keepScreenAwake = false;
     let wakeLockRequestPending = false;
     let voiceGuidanceEnabled = true;
     let currentSpokenInstruction = null;
+    let pendingVoiceInstruction = null;
+    let pendingVoiceInstructionTimer = null;
+    const pendingVoiceReminderTimers = new Map();
+    const introducedVoiceRoutes = new Set();
     const routeTravelDirections = new Map();
 
     function updateVoiceGuidanceToggle() {
@@ -317,13 +317,20 @@
       voiceGuidanceToggle.setAttribute("aria-pressed", String(enabled));
       voiceGuidanceToggle.setAttribute(
         "aria-label",
-        enabled ? "Turn voice guidance off" : "Turn voice guidance on"
+        enabled ? gettext("Turn voice guidance off") : gettext("Turn voice guidance on")
       );
       voiceGuidanceToggle.title =
-        enabled ? "Turn voice guidance off" : "Turn voice guidance on";
+        enabled ? gettext("Turn voice guidance off") : gettext("Turn voice guidance on");
     }
 
     function cancelVoiceGuidance() {
+      if (pendingVoiceInstructionTimer !== null) {
+        clearTimeout(pendingVoiceInstructionTimer);
+        pendingVoiceInstructionTimer = null;
+      }
+      pendingVoiceInstruction = null;
+      pendingVoiceReminderTimers.forEach((timer) => clearTimeout(timer));
+      pendingVoiceReminderTimers.clear();
       if (speechSupported) {
         window.speechSynthesis.cancel();
       }
@@ -337,20 +344,21 @@
 
       try {
         const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = document.documentElement.lang || "en";
         utterance.onerror = (event) => {
           if (event.error === "canceled" || event.error === "interrupted") {
             return;
           }
 
           voiceGuidanceStatus.textContent =
-            "Voice guidance encountered an error. Visual cues are still available.";
+            gettext("Voice guidance encountered an error. Visual cues are still available.");
           voiceGuidanceStatus.hidden = false;
           console.error("Voice guidance failed", event.error);
         };
         window.speechSynthesis.speak(utterance);
       } catch (error) {
         voiceGuidanceStatus.textContent =
-          "Voice guidance could not start. Visual cues are still available.";
+          gettext("Voice guidance could not start. Visual cues are still available.");
         voiceGuidanceStatus.hidden = false;
         console.error("Voice guidance could not start", error);
       }
@@ -382,7 +390,7 @@
     updateVoiceGuidanceToggle();
     if (!speechSupported) {
       voiceGuidanceStatus.textContent =
-        "Voice guidance is not supported by this browser. Visual cues remain available.";
+        gettext("Voice guidance is not supported by this browser. Visual cues remain available.");
     }
 
     async function requestScreenWakeLock() {
@@ -405,10 +413,10 @@
         }
 
         screenWakeLock = wakeLock;
-        wakeLockToggle.textContent = "Allow screen to lock";
+        wakeLockToggle.textContent = gettext("Allow screen to lock");
         wakeLockToggle.setAttribute("aria-pressed", "true");
         wakeLockStatus.textContent =
-          "Screen wake lock is active. Your browser or device may still release it.";
+          gettext("Screen wake lock is active. Your browser or device may still release it.");
         wakeLockStatus.hidden = false;
 
         wakeLock.addEventListener("release", () => {
@@ -417,25 +425,25 @@
           }
 
           screenWakeLock = null;
-          wakeLockToggle.textContent = "Keep screen awake";
+          wakeLockToggle.textContent = gettext("Keep screen awake");
           wakeLockToggle.setAttribute("aria-pressed", "false");
 
           if (keepScreenAwake && document.hidden) {
             wakeLockStatus.textContent =
-              "Wake lock paused while this app is in the background. It will retry when you return; background location is not guaranteed.";
+              gettext("Wake lock paused while this app is in the background. It will retry when you return; background location is not guaranteed.");
             wakeLockStatus.hidden = false;
           } else if (keepScreenAwake) {
             keepScreenAwake = false;
             wakeLockStatus.textContent =
-              "The screen wake lock was released. Tap to try again.";
+              gettext("The screen wake lock was released. Tap to try again.");
           }
         });
       } catch (error) {
         keepScreenAwake = false;
-        wakeLockToggle.textContent = "Keep screen awake";
+        wakeLockToggle.textContent = gettext("Keep screen awake");
         wakeLockToggle.setAttribute("aria-pressed", "false");
         wakeLockStatus.textContent =
-          "Could not keep the screen awake. Navigation can continue, but the display may lock.";
+          gettext("Could not keep the screen awake. Navigation can continue, but the display may lock.");
         wakeLockStatus.hidden = false;
         console.error("Screen wake lock request failed", error);
       } finally {
@@ -458,10 +466,10 @@
       if (keepScreenAwake) {
         keepScreenAwake = false;
         releaseScreenWakeLock();
-        wakeLockToggle.textContent = "Keep screen awake";
+        wakeLockToggle.textContent = gettext("Keep screen awake");
         wakeLockToggle.setAttribute("aria-pressed", "false");
         wakeLockStatus.textContent =
-          "The screen may lock according to your device settings.";
+          gettext("The screen may lock according to your device settings.");
         wakeLockStatus.hidden = false;
         return;
       }
@@ -531,7 +539,7 @@
 
       return {
         key: `${route.id}:${stop.index}:${direction}`,
-        stopName: stop.name || "Route end",
+        stopName: stop.name || gettext("Route end"),
         distanceFeet,
       };
     }
@@ -539,10 +547,14 @@
     function formatNextStop(route, longitude, latitude, heading) {
       const cue = getNextStopCue(route, longitude, latitude, heading);
       if (!cue) {
-        return `${route.name} · Next stop unavailable`;
+        return interpolate(gettext("%(route)s · Next stop unavailable"), { route: route.name }, true);
       }
 
-      return `${route.name} · Next stop: ${cue.stopName} | ${Math.round(cue.distanceFeet)} ft`;
+      return interpolate(
+        gettext("%(route)s · Next stop: %(stop)s | %(feet)s ft"),
+        { route: route.name, stop: cue.stopName, feet: Math.round(cue.distanceFeet) },
+        true
+      );
     }
 
     function updateVoiceGuidance(route, longitude, latitude, heading, instruction) {
@@ -555,18 +567,69 @@
         return;
       }
 
-      if (!currentSpokenInstruction || currentSpokenInstruction.key !== cue.key) {
-        currentSpokenInstruction = {
-          key: cue.key,
-          initialDistanceFeet: cue.distanceFeet,
-          halfAnnounced: false,
-          quarterAnnounced: false,
-        };
-        speakNavigationCue(instruction);
+      if (
+        !currentSpokenInstruction ||
+        currentSpokenInstruction.key !== cue.key
+      ) {
+        if (pendingVoiceInstruction?.cue.key === cue.key) {
+          pendingVoiceInstruction.cue = cue;
+          pendingVoiceInstruction.instruction = instruction;
+          return;
+        }
+
+        if (pendingVoiceInstructionTimer !== null) {
+          clearTimeout(pendingVoiceInstructionTimer);
+        }
+
+        pendingVoiceInstruction = { route, cue, instruction };
+        pendingVoiceInstructionTimer = setTimeout(() => {
+          const confirmed = pendingVoiceInstruction;
+          pendingVoiceInstruction = null;
+          pendingVoiceInstructionTimer = null;
+          if (
+            !confirmed ||
+            !voiceGuidanceEnabled ||
+            activeNavigationRoute?.id !== confirmed.route.id
+          ) {
+            return;
+          }
+
+          pendingVoiceReminderTimers.forEach((timer) => clearTimeout(timer));
+          pendingVoiceReminderTimers.clear();
+          currentSpokenInstruction = {
+            key: confirmed.cue.key,
+            initialDistanceFeet: confirmed.cue.distanceFeet,
+            latestDistanceFeet: confirmed.cue.distanceFeet,
+            instruction: confirmed.instruction,
+            halfAnnounced: false,
+            quarterAnnounced: false,
+          };
+          const routeIntroduction = introducedVoiceRoutes.has(
+            confirmed.route.id
+          )
+            ? ""
+            : `${confirmed.route.name}. `;
+          introducedVoiceRoutes.add(confirmed.route.id);
+          const maneuver =
+            confirmed.instruction && confirmed.instruction !== "Available"
+              ? ` ${confirmed.instruction}.`
+              : "";
+          speakNavigationCue(
+            `${routeIntroduction}Next stop: ${confirmed.cue.stopName}, ${Math.round(confirmed.cue.distanceFeet)} feet.${maneuver}`
+          );
+        }, instructionStabilityDelayMs);
         return;
       }
 
+      if (pendingVoiceInstructionTimer !== null) {
+        clearTimeout(pendingVoiceInstructionTimer);
+        pendingVoiceInstructionTimer = null;
+        pendingVoiceInstruction = null;
+      }
+
       const instructionState = currentSpokenInstruction;
+      instructionState.latestDistanceFeet = cue.distanceFeet;
+      instructionState.instruction = instruction;
       if (instructionState.initialDistanceFeet < shortGuidanceThresholdFeet) {
         return;
       }
@@ -574,37 +637,60 @@
       const progressRatio =
         cue.distanceFeet / instructionState.initialDistanceFeet;
 
-      if (!instructionState.halfAnnounced && progressRatio <= 0.5) {
-        instructionState.halfAnnounced = true;
-        speakNavigationCue(
-          `Halfway to ${cue.stopName}. ${Math.round(cue.distanceFeet)} feet remaining. ${instruction}`
-        );
-      }
+      [
+        { name: "half", threshold: 0.5 },
+        { name: "quarter", threshold: 0.25 },
+      ].forEach(({ name, threshold }) => {
+        const timerKey = `${instructionState.key}:${name}`;
+        const announcedKey = `${name}Announced`;
+        const timer = pendingVoiceReminderTimers.get(timerKey);
 
-      if (!instructionState.quarterAnnounced && progressRatio <= 0.25) {
-        instructionState.quarterAnnounced = true;
-        speakNavigationCue(
-          `About one quarter of the distance remains to ${cue.stopName}. ${Math.round(cue.distanceFeet)} feet. ${instruction}`
-        );
-      }
-    }
+        if (progressRatio > threshold) {
+          if (timer !== undefined) {
+            clearTimeout(timer);
+            pendingVoiceReminderTimers.delete(timerKey);
+          }
+          return;
+        }
 
-    function updateNavigationSummary(route, nearest) {
-      if (!nearest) {
-        navigationComfort.textContent =
-          `Comfort ${route.comfortability}/5`;
-        navigationDistance.textContent = "-- ft";
-        return;
-      }
+        if (instructionState[announcedKey] || timer !== undefined) {
+          return;
+        }
 
-      navigationComfort.textContent =
-        `Comfort ${route.comfortability}/5`;
-      navigationDistance.textContent =
-        `${Math.round(nearest.distanceFeet)} ft`;
+        const reminderTimer = setTimeout(() => {
+          pendingVoiceReminderTimers.delete(timerKey);
+          if (
+            currentSpokenInstruction !== instructionState ||
+            pendingVoiceInstruction ||
+            !voiceGuidanceEnabled ||
+            instructionState.latestDistanceFeet /
+              instructionState.initialDistanceFeet >
+              threshold
+          ) {
+            return;
+          }
+
+          instructionState[announcedKey] = true;
+          const reminderText = name === "half"
+            ? interpolate(
+              gettext("Halfway to %(stop)s. %(feet)s feet remaining."),
+              { stop: cue.stopName, feet: Math.round(instructionState.latestDistanceFeet) },
+              true
+            )
+            : interpolate(
+              gettext("About one quarter of the distance remains to %(stop)s. %(feet)s feet."),
+              { stop: cue.stopName, feet: Math.round(instructionState.latestDistanceFeet) },
+              true
+            );
+          speakNavigationCue(reminderText);
+        }, instructionStabilityDelayMs);
+        pendingVoiceReminderTimers.set(timerKey, reminderTimer);
+      });
     }
 
     function startNavigation(selectedRoute) {
       cancelVoiceGuidance();
+      introducedVoiceRoutes.clear();
       activeNavigationRoute = selectedRoute;
       routeTravelDirections.clear();
       updateVoiceGuidanceToggle();
@@ -616,14 +702,7 @@
       wakeLockStatus.hidden = "wakeLock" in navigator;
       if (!("wakeLock" in navigator)) {
         wakeLockStatus.textContent =
-          "Screen wake lock is not supported by this browser.";
-      }
-
-      if (currentGpsPosition) {
-        lastNearestRoute = findNearestRoute(
-          currentGpsPosition[0],
-          currentGpsPosition[1]
-        );
+          gettext("Screen wake lock is not supported by this browser.");
       }
 
       document.body.classList.add("navigation-mode");
@@ -641,15 +720,13 @@
       map.resize();
 
       navigationOptions.replaceChildren();
+      navigationAlternates.replaceChildren();
+      navigationAlternates.hidden = true;
 
-      const routeBar =
-        document.createElement("button");
-
-      routeBar.type = "button";
+      const routeBar = document.createElement("div");
+      routeBar.className = "navigation-instruction";
       routeBar.textContent =
-        selectedRoute
-          ? selectedRoute.name
-          : "Navigation mode";
+        selectedRoute?.name || gettext("Navigation mode");
 
       routeBar.style.backgroundColor =
         selectedRoute?.color || "#063f51";
@@ -657,24 +734,13 @@
       navigationOptions.appendChild(routeBar);
 
       if (selectedRoute) {
-        speakNavigationCue(
-          `Starting ${selectedRoute.name}. Voice guidance is on.`
-        );
-        updateNavigationSummary(
-          selectedRoute,
-          lastNearestRoute
-        );
-      } else {
-        navigationComfort.textContent = "";
-        navigationDistance.textContent = "";
-      }
-
-      if (selectedRoute && currentGpsPosition) {
-        updateNavigationOptions(
-          currentGpsPosition[0],
-          currentGpsPosition[1],
-          movementHeading
-        );
+        if (currentGpsPosition) {
+          updateNavigationOptions(
+            currentGpsPosition[0],
+            currentGpsPosition[1],
+            movementHeading
+          );
+        }
       }
 
       geolocate.trigger();
@@ -684,11 +750,12 @@
       cancelVoiceGuidance();
       keepScreenAwake = false;
       releaseScreenWakeLock();
-      wakeLockToggle.textContent = "Keep screen awake";
+      wakeLockToggle.textContent = gettext("Keep screen awake");
       wakeLockToggle.setAttribute("aria-pressed", "false");
       wakeLockToggle.disabled = false;
       wakeLockStatus.hidden = true;
       routeTravelDirections.clear();
+      introducedVoiceRoutes.clear();
 
       // Push notifications (push.js) listen for this to record the ride
       // and send a feedback reminder later. Must run before the reset below.
@@ -700,10 +767,9 @@
 
       activeNavigationRoute = null;
       currentSnappedLocation = null;
-      lastNearestRoute = null;
       navigationOptions.replaceChildren();
-      navigationComfort.textContent = "";
-      navigationDistance.textContent = "";
+      navigationAlternates.replaceChildren();
+      navigationAlternates.hidden = true;
       document.body.classList.remove("navigation-mode");
 
       navigationUi.hidden = true;
@@ -772,7 +838,7 @@
       outgoingHeading
     ) {
       if (incomingHeading === null) {
-        return "Available";
+        return gettext("Available");
       }
 
       let angle =
@@ -784,14 +850,14 @@
         180;
 
       if (Math.abs(angle) <= 35) {
-        return "Continue straight";
+        return gettext("Continue straight");
       }
 
       if (angle < 0) {
-        return "Turn left";
+        return gettext("Turn left");
       }
 
-      return "Turn right";
+      return gettext("Turn right");
     }
 
     function updateNavigationOptions(
@@ -806,6 +872,8 @@
         ]);
 
       navigationOptions.replaceChildren();
+      navigationAlternates.replaceChildren();
+      navigationAlternates.hidden = true;
 
       if (
         !activeNavigationRoute
@@ -813,7 +881,8 @@
         return;
       }
 
-      let activeVoiceInstruction = null;
+      let activeVoiceInstruction = "";
+      const alternateRoutes = [];
       const nearbyMerges = [];
 
       nodes.forEach((node) => {
@@ -847,29 +916,23 @@
         nearbyMerges.length === 0 ||
         nearbyMerges[0].distanceFeet > intersectionRadiusFeet
       ) {
-        const routeBar =
-          document.createElement("button");
-
-        routeBar.type = "button";
-        routeBar.textContent = formatNextStop(
+        const instruction = formatNextStop(
           activeNavigationRoute,
           longitude,
           latitude,
           heading
         );
-
-        routeBar.style.backgroundColor =
-          activeNavigationRoute.color;
-
-        navigationOptions.appendChild(
-          routeBar
-        );
+        const routeBar = document.createElement("div");
+        routeBar.className = "navigation-instruction";
+        routeBar.textContent = instruction;
+        routeBar.style.backgroundColor = activeNavigationRoute.color;
+        navigationOptions.appendChild(routeBar);
         updateVoiceGuidance(
           activeNavigationRoute,
           longitude,
           latitude,
           heading,
-          routeBar.textContent
+          ""
         );
 
         return;
@@ -939,57 +1002,56 @@
               outgoingHeading
             );
 
-          const routeBar =
-            document.createElement("button");
-
-          routeBar.type = "button";
-          routeBar.textContent =
-            `${formatNextStop(route, longitude, latitude, heading)} · ${instruction}`;
-
-          routeBar.style.backgroundColor =
-            route.color;
-
-          routeBar.addEventListener(
-            "click",
-            () => {
-              if (activeNavigationRoute.id !== route.id) {
-                cancelVoiceGuidance();
-                activeNavigationRoute = route;
-              }
-              updateNavigationSummary(
-                route,
-                lastNearestRoute
-              );
-              updateNavigationOptions(
-                longitude,
-                latitude,
-                heading
-              );
-            }
-          );
-
-          navigationOptions.appendChild(
-            routeBar
-          );
-
           if (route.id === activeNavigationRoute.id) {
-            activeVoiceInstruction = routeBar.textContent;
+            activeVoiceInstruction =
+              instruction === "Available" ? "" : instruction;
+          } else {
+            alternateRoutes.push({ route, instruction });
           }
         }
       );
+
+      const activeInstruction =
+        `${formatNextStop(activeNavigationRoute, longitude, latitude, heading)}`
+        + (activeVoiceInstruction ? ` · ${activeVoiceInstruction}` : "");
+      const activeRouteBar = document.createElement("div");
+      activeRouteBar.className = "navigation-instruction";
+      activeRouteBar.textContent = activeInstruction;
+      activeRouteBar.style.backgroundColor =
+        activeNavigationRoute.color;
+      navigationOptions.appendChild(activeRouteBar);
 
       updateVoiceGuidance(
         activeNavigationRoute,
         longitude,
         latitude,
         heading,
-        activeVoiceInstruction || formatNextStop(
-          activeNavigationRoute,
-          longitude,
-          latitude,
-          heading
-        )
+        activeVoiceInstruction
       );
+
+      if (outgoingByRoute.size > 1 && alternateRoutes.length > 0) {
+        navigationAlternates.hidden = false;
+        alternateRoutes.forEach(({ route, instruction }) => {
+          const routeButton = document.createElement("button");
+          routeButton.type = "button";
+          routeButton.textContent =
+            `${route.name} · ${instruction}`;
+          routeButton.style.backgroundColor = "#084c61";
+          routeButton.style.borderLeft = `0.4rem solid ${route.color}`;
+          routeButton.addEventListener("click", () => {
+            if (activeNavigationRoute.id !== route.id) {
+              cancelVoiceGuidance();
+              activeNavigationRoute = route;
+            }
+            updateNavigationOptions(
+              longitude,
+              latitude,
+              heading
+            );
+          });
+          navigationAlternates.appendChild(routeButton);
+        });
+      }
     }
 
     geolocate.on("geolocate", (event) => { // Handle live geolocation updates
@@ -1043,8 +1105,6 @@
           latitude
         );
 
-      lastNearestRoute = nearest;
-
       currentSnappedLocation =
         nearest.snappedCoordinate;
 
@@ -1053,20 +1113,6 @@
         latitude,
         movementHeading
       );
-
-      if (
-        nearest.distanceFeet <= onRouteThresholdFeet
-      ) {
-        navigationComfort.textContent =
-          `Comfort ${activeNavigationRoute.comfortability}/5`;
-        navigationDistance.textContent =
-          `${Math.round(nearest.distanceFeet)} ft`;
-      } else {
-        navigationComfort.textContent =
-          `Comfort ${activeNavigationRoute.comfortability}/5`;
-        navigationDistance.textContent =
-          `${Math.round(nearest.distanceFeet)} ft`;
-      }
     });
 
     map.on("error", () => {
@@ -1171,7 +1217,7 @@
         popup.addTo(map);
       }
 
-      function addRouteGoButton(content, route, label = "Go") {
+      function addRouteGoButton(content, route, label = gettext("Go")) {
         const goButton = document.createElement("button");
         goButton.type = "button";
         goButton.textContent = label;
@@ -1198,7 +1244,7 @@
 
         const comfort = document.createElement("p");
         comfort.textContent =
-          `Comfort: ${feature.properties.comfortability}/5`;
+          interpolate(gettext("Comfort: %(rating)s/5"), { rating: feature.properties.comfortability }, true);
 
         content.append(routeName, comfort);
         addRouteGoButton(content, selectedRoute);
@@ -1265,7 +1311,7 @@
 
       if (!navigator.geolocation) { // check if the browser supports geolocation
         mapError.textContent =
-          "Your browser does not support location sharing.";
+          gettext("Your browser does not support location sharing.");
         mapError.hidden = false;
       } else if (isLoggedIn) { // the user is logged in
         if (locationSharingEnabled) {

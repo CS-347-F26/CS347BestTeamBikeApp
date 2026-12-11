@@ -9,6 +9,7 @@ from django.core.validators import (
 from django.db import models
 from django.db.models import Q
 from django.urls import reverse
+from django.utils.translation import gettext_lazy as _
 
 # Models follow the team whiteboard (bookkeeping/images/DataModel.jpeg).
 # Every model gets Django's automatic integer `id` primary key, which covers
@@ -80,8 +81,8 @@ class Route(models.Model):
     available as `route.comments`."""
 
     class Type(models.TextChoices):
-        MAIN = "main", "Main route"
-        SUBROUTE = "subroute", "Subroute"
+        MAIN = "main", _("Main route")
+        SUBROUTE = "subroute", _("Subroute")
 
     # Fields
     name = models.CharField(max_length=100)
@@ -214,6 +215,10 @@ class RouteWaypoint(models.Model):
     def __str__(self):
         """String for representing the RouteWaypoint object (in Admin site etc.)."""
         return f"{self.route} #{self.order}: {self.waypoint}"
+
+
+# Longest comment a rider can leave on a route (checked by the form and model).
+FEEDBACK_TEXT_MAX_LENGTH = 1000
 
 
 # Longest comment a rider can leave on a route (checked by the form and model).

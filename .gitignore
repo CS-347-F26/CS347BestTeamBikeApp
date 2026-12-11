@@ -55,6 +55,9 @@ cover/
 # Translations
 *.mo
 *.pot
+# ...except the app's compiled translations (claim I170): they are committed
+# so Docker and every teammate get Spanish without compiling anything.
+!webapp_files/locale/**/*.mo
 
 # Django stuff:
 *.log

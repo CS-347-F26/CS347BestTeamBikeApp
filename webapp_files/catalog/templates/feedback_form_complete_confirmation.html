@@ -1,15 +1,16 @@
 {% extends "base_generic.html" %}
+{% load i18n %}
 
-{% block title %}Thank You{% endblock %}
+{% block title %}{% translate "Thank You" %}{% endblock %}
 
 {% block content %}
-  <h1>Thank You for taking the time to provide feedback!</h1>
+  <h1>{% translate "Thank You for taking the time to provide feedback!" %}</h1>
 
-  <p>Your feedback has been submitted successfully.</p>
+  <p>{% translate "Your feedback has been submitted successfully." %}</p>
 
-  <a href="{{ route.get_absolute_url }}">Back to {{ route.name }}</a>
-  <a href="{% url 'index' %}">Return Home</a>
+  <a href="{{ route.get_absolute_url }}">{% blocktranslate trimmed with route_name=route.name %}Back to {{ route_name }}{% endblocktranslate %}</a>
+  <a href="{% url 'index' %}">{% translate "Return Home" %}</a>
   <a href="{% url 'feedback-route-selection' %}">
-    Give Feedback on Another Route
+    {% translate "Give Feedback on Another Route" %}
   </a>
 {% endblock %}

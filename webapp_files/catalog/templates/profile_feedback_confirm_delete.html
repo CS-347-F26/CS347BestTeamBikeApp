@@ -1,7 +1,7 @@
 {% extends "base_generic.html" %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}Delete feedback{% endblock %}
+{% block title %}{% translate "Delete feedback" %}{% endblock %}
 
 {% block page_css %}
   <link rel="stylesheet" href="{% static 'catalog/css/pages/auth.css' %}">
@@ -9,18 +9,20 @@
 
 {% block content %}
   <section class="auth-card" aria-labelledby="delete-title">
-    <h1 id="delete-title" class="auth-title">Delete this feedback?</h1>
+    <h1 id="delete-title" class="auth-title">{% translate "Delete this feedback?" %}</h1>
 
     <p class="auth-warning">
+      {% blocktranslate trimmed with route_name=feedback.route.name rating=feedback.comfort_rating date=feedback.created_at|date:"M j, Y" %}
       Are you sure you want to delete your feedback on
-      <strong>{{ feedback.route.name }}</strong> (comfort {{ feedback.comfort_rating }}/5,
-      {{ feedback.created_at|date:"M j, Y" }})? This can't be undone.
+      <strong>{{ route_name }}</strong> (comfort {{ rating }}/5,
+      {{ date }})? This can't be undone.
+      {% endblocktranslate %}
     </p>
 
     <form method="post">
       {% csrf_token %}
-      <button type="submit" class="auth-submit auth-submit--danger">Yes, delete it</button>
-      <a class="auth-secondary" href="{% url 'profile-feedback-list' %}">Cancel</a>
+      <button type="submit" class="auth-submit auth-submit--danger">{% translate "Yes, delete it" %}</button>
+      <a class="auth-secondary" href="{% url 'profile-feedback-list' %}">{% translate "Cancel" %}</a>
     </form>
   </section>
 {% endblock %}

@@ -1,7 +1,7 @@
 {% extends "base_generic.html" %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}Your profile{% endblock %}
+{% block title %}{% translate "Your profile" %}{% endblock %}
 
 {% block page_css %}
   <link rel="stylesheet" href="{% static 'catalog/css/pages/profile.css' %}">
@@ -14,19 +14,19 @@
     <section class="pf-card pf-header" aria-labelledby="pf-name">
       <div class="pf-avatar" aria-hidden="true">{{ user.username|first|upper }}</div>
       <h1 id="pf-name" class="pf-name">{{ user.username }}</h1>
-      <p class="pf-since">Member since {{ user.date_joined|date:"M Y" }}</p>
+      <p class="pf-since">{% blocktranslate trimmed with since=user.date_joined|date:"M Y" %}Member since {{ since }}{% endblocktranslate %}</p>
 
       <dl class="pf-stats">
         <div class="pf-stat">
-          <dt>Comfort level</dt>
-          <dd>{% if user.comfortability %}{{ user.comfortability }}/5{% else %}Not set{% endif %}</dd>
+          <dt>{% translate "Comfort level" %}</dt>
+          <dd>{% if user.comfortability %}{{ user.comfortability }}/5{% else %}{% translate "Not set" %}{% endif %}</dd>
         </div>
         <div class="pf-stat">
-          <dt>Feedback given</dt>
+          <dt>{% translate "Feedback given" %}</dt>
           <dd>{{ feedback_count }}</dd>
         </div>
         <div class="pf-stat">
-          <dt>Saved routes</dt>
+          <dt>{% translate "Saved routes" %}</dt>
           <dd>{{ user.saved_routes.count }}</dd>
         </div>
       </dl>
@@ -34,7 +34,7 @@
 
     {# --- Saved routes, in their own colors --------------------------- #}
     <section class="pf-card" aria-labelledby="pf-saved">
-      <h2 id="pf-saved" class="pf-title">Saved routes</h2>
+      <h2 id="pf-saved" class="pf-title">{% translate "Saved routes" %}</h2>
       {% with routes=user.saved_routes.all %}
         {% if routes %}
           <ul class="pf-list">
@@ -47,21 +47,21 @@
             {% endfor %}
           </ul>
         {% else %}
-          <p class="pf-empty">No saved routes yet. <a href="{% url 'route-list' %}">Browse routes</a></p>
+          <p class="pf-empty">{% translate "No saved routes yet." %} <a href="{% url 'route-list' %}">{% translate "Browse routes" %}</a></p>
         {% endif %}
       {% endwith %}
     </section>
 
     {# --- Latest feedback this rider left ----------------------------- #}
     <section class="pf-card" aria-labelledby="pf-feedback">
-      <h2 id="pf-feedback" class="pf-title">Your recent feedback</h2>
+      <h2 id="pf-feedback" class="pf-title">{% translate "Your recent feedback" %}</h2>
       {% if recent_feedback %}
         <ul class="pf-list">
           {% for item in recent_feedback %}
             <li class="pf-feedback route-color--{{ item.route.color|lower }}">
               <p class="pf-feedback-head">
                 <span class="pf-feedback-route">{{ item.route.name }}</span>
-                &middot; Comfort {{ item.comfort_rating }}/5
+                &middot; {% blocktranslate trimmed with rating=item.comfort_rating %}Comfort {{ rating }}/5{% endblocktranslate %}
                 &middot; <time datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|date:"M j" }}</time>
               </p>
               {% if item.text %}
@@ -70,15 +70,15 @@
             </li>
           {% endfor %}
         </ul>
-        <a class="pf-see-all" href="{% url 'profile-feedback-list' %}">See all feedback ({{ feedback_count }})<span class="pf-chevron" aria-hidden="true">&rsaquo;</span></a>
+        <a class="pf-see-all" href="{% url 'profile-feedback-list' %}">{% blocktranslate trimmed %}See all feedback ({{ feedback_count }}){% endblocktranslate %}<span class="pf-chevron" aria-hidden="true">&rsaquo;</span></a>
       {% else %}
-        <p class="pf-empty">You haven't given feedback yet. <a href="{% url 'feedback-route-selection' %}">Give feedback</a></p>
+        <p class="pf-empty">{% translate "You haven't given feedback yet." %} <a href="{% url 'feedback-route-selection' %}">{% translate "Give feedback" %}</a></p>
       {% endif %}
     </section>
 
     {# --- Previous rides ---------------------------------------------- #}
     <section class="pf-card" aria-labelledby="pf-previous">
-      <h2 id="pf-previous" class="pf-title">Previous rides</h2>
+      <h2 id="pf-previous" class="pf-title">{% translate "Previous rides" %}</h2>
       {% with routes=user.prev_routes.all %}
         {% if routes %}
           <ul class="pf-list">
@@ -91,14 +91,14 @@
             {% endfor %}
           </ul>
         {% else %}
-          <p class="pf-empty">No rides yet.</p>
+          <p class="pf-empty">{% translate "No rides yet." %}</p>
         {% endif %}
       {% endwith %}
     </section>
 
     {# --- Marked locations -------------------------------------------- #}
     <section class="pf-card" aria-labelledby="pf-marked">
-      <h2 id="pf-marked" class="pf-title">Marked locations</h2>
+      <h2 id="pf-marked" class="pf-title">{% translate "Marked locations" %}</h2>
       {% with locations=user.marked_locations.all %}
         {% if locations %}
           <ul class="pf-list">
@@ -111,7 +111,7 @@
             {% endfor %}
           </ul>
         {% else %}
-          <p class="pf-empty">No marked locations yet.</p>
+          <p class="pf-empty">{% translate "No marked locations yet." %}</p>
         {% endif %}
       {% endwith %}
     </section>
@@ -119,21 +119,26 @@
     {# --- Push notifications (S80); push.js fills in the state -------- #}
     {% if vapid_public_key %}
       <section class="pf-card pf-notify" aria-labelledby="pf-notify-title">
-        <h2 id="pf-notify-title" class="pf-title">Notifications</h2>
-        <p id="push-status" class="pf-empty" aria-live="polite">Checking this device&hellip;</p>
+        <h2 id="pf-notify-title" class="pf-title">{% translate "Notifications" %}</h2>
+        <p id="push-status" class="pf-empty" aria-live="polite">{% translate "Checking this device…" %}</p>
         <button id="push-toggle" class="pf-btn pf-btn--primary" type="button"
                 aria-pressed="false" hidden
                 data-subscribe-url="{% url 'push-subscriptions' %}"
-                data-vapid-public-key="{{ vapid_public_key }}">Turn on notifications</button>
+                data-vapid-public-key="{{ vapid_public_key }}">{% translate "Turn on notifications" %}</button>
       </section>
     {% endif %}
 
     {# --- Account actions; delete sits apart on purpose --------------- #}
-    <section class="pf-card pf-actions" aria-label="Account">
-      <a class="pf-btn pf-btn--primary" href="{% url 'profile-edit' %}">Edit profile</a>
-      <a class="pf-btn pf-btn--outline" href="{% url 'password_change' %}">Change password</a>
+    <section class="pf-card pf-actions" aria-label="{% translate "Account" %}">
+      <a class="pf-btn pf-btn--primary" href="{% url 'profile-edit' %}">{% translate "Edit profile" %}</a>
+      <a class="pf-btn pf-btn--outline" href="{% url 'password_change' %}">{% translate "Change password" %}</a>
+      {# Django's logout only accepts POST, so this is a tiny form, like the one in the Menu panel. #}
+      <form method="post" action="{% url 'logout' %}" class="pf-logout">
+        {% csrf_token %}
+        <button type="submit" class="pf-btn pf-btn--outline">{% translate "Log out" %}</button>
+      </form>
     </section>
 
-    <p class="pf-delete"><a href="{% url 'profile-delete' %}">Delete account</a></p>
+    <p class="pf-delete"><a href="{% url 'profile-delete' %}">{% translate "Delete account" %}</a></p>
   </div>
 {% endblock %}

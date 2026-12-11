@@ -14,6 +14,8 @@ import os
 from pathlib import Path
 
 import environ
+from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext_noop
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -55,7 +57,10 @@ CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
 # degrees (longitude, latitude, longitude, latitude). The default covers
 # Harrisonburg, VA plus a few km around it; another city sets its own box
 # and name in .env, e.g. ROUTE_AREA_BOUNDS=-79.1,38.0,-78.9,38.2
-ROUTE_AREA_NAME = env("ROUTE_AREA_NAME", default="the Harrisonburg area")
+# The default name is marked for translation (gettext_noop only marks it;
+# the views translate it per request, claim I170). A name set in .env is
+# shown as is.
+ROUTE_AREA_NAME = env("ROUTE_AREA_NAME", default=gettext_noop("the Harrisonburg area"))
 ROUTE_AREA_BOUNDS = tuple(
     env.list("ROUTE_AREA_BOUNDS", cast=float, default=[-78.95, 38.38, -78.80, 38.51])
 )
@@ -96,6 +101,10 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    # Picks each request's language (claim I170): the django_language cookie
+    # set by the Menu's language picker, else the browser's Accept-Language,
+    # else LANGUAGE_CODE. Must sit after sessions and before CommonMiddleware.
+    "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -117,6 +126,8 @@ TEMPLATES = [
         "OPTIONS": {
             "context_processors": [
                 "django.template.context_processors.request",
+                # LANGUAGE_CODE etc. in templates (<html lang="...">)
+                "django.template.context_processors.i18n",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
             ],
@@ -149,11 +160,20 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
 
-LANGUAGE_CODE = "en-us"
+LANGUAGE_CODE = "en"
 
 TIME_ZONE = "UTC"
 
 USE_I18N = True
+
+# Languages riders can pick in the Menu (claim I170). Translations live in
+# locale/<code>/LC_MESSAGES/django.po (templates and Python) and djangojs.po
+# (JavaScript); see locale/README.md for how to add or change one.
+LANGUAGES = [
+    ("en", _("English")),
+    ("es", _("Spanish")),
+]
+LOCALE_PATHS = [BASE_DIR / "locale"]
 
 USE_TZ = True
 

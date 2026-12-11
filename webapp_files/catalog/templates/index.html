@@ -1,14 +1,15 @@
 {% extends "base_generic.html" %}
+{% load i18n %}
 
 {% block content %}
-  <h1>Bike Transit Home</h1>
+  <h1>{% translate "Bike Transit Home" %}</h1>
   <p>
-    Welcome to Bike Transit, a bike routing app where bikers help fellow bikers!
+    {% translate "Welcome to Bike Transit, a bike routing app where bikers help fellow bikers!" %}
   </p>
-  <h2>Dynamic content</h2>
-  <p>A little data:</p>
+  <h2>{% translate "Dynamic content" %}</h2>
+  <p>{% translate "A little data:" %}</p>
   <ul>
-    <li><strong>We have</strong> {{ num_users }} users!</li>
-    <li><strong>Bike Transit has</strong> {{ num_routes }} routes!</li>
+    <li>{% blocktranslate trimmed %}<strong>We have</strong> {{ num_users }} users!{% endblocktranslate %}</li>
+    <li>{% blocktranslate trimmed %}<strong>Bike Transit has</strong> {{ num_routes }} routes!{% endblocktranslate %}</li>
   </ul>
 {% endblock %}

@@ -1,7 +1,7 @@
 {% extends "base_generic.html" %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}Edit profile{% endblock %}
+{% block title %}{% translate "Edit profile" %}{% endblock %}
 
 {% block page_css %}
   <link rel="stylesheet" href="{% static 'catalog/css/pages/auth.css' %}">
@@ -9,8 +9,8 @@
 
 {% block content %}
   <section class="auth-card" aria-labelledby="edit-title">
-    <h1 id="edit-title" class="auth-title">Edit profile</h1>
-    <p class="auth-subtitle">Update your username and comfort level.</p>
+    <h1 id="edit-title" class="auth-title">{% translate "Edit profile" %}</h1>
+    <p class="auth-subtitle">{% translate "Update your username and comfort level." %}</p>
 
     <form method="post" novalidate>
       {% csrf_token %}
@@ -28,8 +28,8 @@
         </div>
       {% endfor %}
 
-      <button type="submit" class="auth-submit">Save changes</button>
-      <a class="auth-secondary" href="{% url 'profile' %}">Cancel</a>
+      <button type="submit" class="auth-submit">{% translate "Save changes" %}</button>
+      <a class="auth-secondary" href="{% url 'profile' %}">{% translate "Cancel" %}</a>
     </form>
   </section>
 {% endblock %}

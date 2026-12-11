@@ -104,6 +104,9 @@ class UrlRoutingTests(TestCase):
             ("profile-feedback-delete", (7,)): "/profile/feedback/7/delete/",
             ("push-subscriptions", ()): "/profile/push-subscriptions/",
             ("login", ()): "/accounts/login/",
+            # Claim I170: Django's language picker and JavaScript translations
+            ("set_language", ()): "/i18n/setlang/",
+            ("javascript-catalog", ()): "/jsi18n/",
         }
         for (name, args), path in expected.items():
             with self.subTest(name=name):
@@ -216,6 +219,8 @@ class MapViewTests(TestCase):
         self.assertContains(response, 'id="voice-guidance-toggle"')
         self.assertContains(response, 'aria-pressed="true"')
         self.assertContains(response, ">🔈</button>")
+        self.assertContains(response, 'id="navigation-alternates"')
+        self.assertNotContains(response, 'id="navigation-summary"')
         self.assertContains(response, "Route glossary")
         self.assertContains(response, "min-height: 360px")
         self.assertContains(response, "tiles.openfreemap.org/styles/liberty")
@@ -685,6 +690,15 @@ class LoginLogoutTests(TestCase):
         self.assertRedirects(response, reverse("index"), fetch_redirect_response=False)
         self.assertNotIn("_auth_user_id", self.client.session)
         self.assertContains(self.client.get(reverse("index")), "Log in")
+
+    def test_profile_has_logout_form(self):
+        """The profile's Account card has its own Log out button (a POST form)."""
+        self.client.login(username="rider", password="test-pass-123")
+        html = self.client.get(reverse("profile")).content.decode()
+        self.assertIn(
+            f'<form method="post" action="{reverse("logout")}" class="pf-logout">', html
+        )
+        self.assertIn('class="pf-btn pf-btn--outline">Log out</button>', html)
 
     def test_logout_rejects_get(self):
         self.client.login(username="rider", password="test-pass-123")
@@ -2146,3 +2160,126 @@ class PushNotificationTests(TestCase):
         # Raw P-256 keys: 65-byte public point, 32-byte private number.
         self.assertEqual(len(lines["VAPID_PUBLIC_KEY"]), 87)
         self.assertEqual(len(lines["VAPID_PRIVATE_KEY"]), 43)
+
+
+class TranslationTests(TestCase):
+    """Claim I170: the app displays in English and Spanish using Django i18n.
+
+    The language comes from the django_language cookie, which Django's
+    set_language view (the Menu's Language picker) sets. With no cookie
+    (as in every other test here) pages are in English."""
+
+    LOCALE_DIR = Path(__file__).resolve().parent.parent / "locale"
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.rider = User.objects.create_user(username="ana", password="test-pass-123")
+
+    def use_spanish(self):
+        self.client.cookies["django_language"] = "es"
+
+    def test_language_picker_saves_choice_and_returns_to_page(self):
+        response = self.client.post(
+            reverse("set_language"), {"language": "es", "next": "/routes/"}
+        )
+        self.assertRedirects(response, "/routes/", fetch_redirect_response=False)
+        self.assertEqual(response.cookies["django_language"].value, "es")
+
+    def test_menu_has_language_picker(self):
+        html = self.client.get(reverse("landing")).content.decode()
+        self.assertIn(f'action="{reverse("set_language")}"', html)
+        self.assertIn('<option value="es" lang="es">Español</option>', html)
+        self.assertIn('<option value="en" lang="en" selected>English</option>', html)
+
+    def test_pages_are_english_by_default(self):
+        response = self.client.get(reverse("route-list"))
+        self.assertContains(response, '<html lang="en">')
+        self.assertContains(response, "<h1>Routes</h1>")
+        self.assertNotContains(response, "Rutas")
+
+    def test_pages_show_in_spanish(self):
+        self.use_spanish()
+        cases = {
+            "landing": ["Anda en bici a tu manera.", "Instalar BikeWay"],
+            "route-list": ["<h1>Rutas</h1>", "Buscar", "Menos cómoda"],
+            "login": ["Qué bueno verte de nuevo", "Crear una cuenta"],
+            "help": ["Ayuda y primeros pasos"],
+            "map": ["Mapa de Bike Transit", "Terminar ruta"],
+        }
+        for name, texts in cases.items():
+            with self.subTest(page=name):
+                response = self.client.get(reverse(name))
+                self.assertContains(response, '<html lang="es">')
+                self.assertContains(response, "Menú")  # the shared top bar
+                for text in texts:
+                    self.assertContains(response, text)
+
+    def test_logged_in_pages_and_messages_in_spanish(self):
+        self.use_spanish()
+        self.client.login(username="ana", password="test-pass-123")
+        self.assertContains(self.client.get(reverse("profile")), "Rutas guardadas")
+        response = self.client.post(
+            reverse("profile-edit"),
+            {"username": "ana", "comfortability": 3},
+            follow=True,
+        )
+        self.assertContains(response, "Se actualizó tu perfil.")
+
+    def test_form_errors_in_spanish(self):
+        self.use_spanish()
+        self.client.login(username="ana", password="test-pass-123")
+        upload = SimpleUploadedFile(
+            "route.geojson", b"not json", "application/geo+json"
+        )
+        response = self.client.post(reverse("route-import"), {"file": upload})
+        self.assertContains(response, "Ese archivo no es un JSON válido.")
+
+    def test_404_page_in_spanish(self):
+        self.use_spanish()
+        response = self.client.get("/no-such-page/")
+        self.assertContains(
+            response, "¡Lo sentimos! No encontramos esta página.", status_code=404
+        )
+
+    def test_javascript_catalog_in_spanish(self):
+        response = self.client.get(reverse("javascript-catalog"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "globals.gettext = django.gettext")
+        self.use_spanish()
+        response = self.client.get(reverse("javascript-catalog"))
+        self.assertContains(response, "Gira a la izquierda")
+
+    def test_every_message_is_translated(self):
+        """A missed msgstr would quietly show English, so fail instead."""
+        po_files = sorted(self.LOCALE_DIR.glob("*/LC_MESSAGES/*.po"))
+        self.assertTrue(po_files)
+        from .management.commands.compile_translations import read_po
+
+        for po in po_files:
+            text = po.read_text(encoding="utf-8")
+            with self.subTest(file=po.name):
+                # Every msgid/msgid_plural ends up as a key when translated.
+                entries = text.count("\nmsgid ") + text.startswith("msgid ")
+                self.assertEqual(len(read_po(po)), entries)
+
+    def test_compiled_files_are_up_to_date(self):
+        """The committed .mo must match its .po (run compile_translations)."""
+        import gettext
+        import tempfile
+
+        from .management.commands.compile_translations import read_po, write_mo
+
+        for po in sorted(self.LOCALE_DIR.glob("*/LC_MESSAGES/*.po")):
+            with self.subTest(file=po.name), tempfile.TemporaryDirectory() as tmp:
+                fresh = Path(tmp) / "fresh.mo"
+                write_mo(read_po(po), fresh)
+                self.assertEqual(
+                    po.with_suffix(".mo").read_bytes(),
+                    fresh.read_bytes(),
+                    f"{po.with_suffix('.mo').name} is out of date: run "
+                    "`uv run python manage.py compile_translations`",
+                )
+                # And Python's own gettext reader accepts the file.
+                with fresh.open("rb") as handle:
+                    catalog = gettext.GNUTranslations(handle)
+                self.assertEqual(catalog.info()["language"], "es")

@@ -1,17 +1,18 @@
 {% extends "base_generic.html" %}
+{% load i18n %}
 
-{% block title %}Route Complete{% endblock %}
+{% block title %}{% translate "Route Complete" %}{% endblock %}
 
 {% block content %}
-  <h1>Route Complete!</h1>
+  <h1>{% translate "Route Complete!" %}</h1>
 
-  <p>Would you like to provide feedback about {{ route.name }}?</p>
+  <p>{% blocktranslate trimmed with route_name=route.name %}Would you like to provide feedback about {{ route_name }}?{% endblocktranslate %}</p>
 
   <a href="{% url 'feedback-form' route.pk %}">
-    Yes, give feedback on {{ route.name }}
+    {% blocktranslate trimmed with route_name=route.name %}Yes, give feedback on {{ route_name }}{% endblocktranslate %}
   </a>
 
   <a href="{% url 'index' %}">
-    No, maybe later
+    {% translate "No, maybe later" %}
   </a>
 {% endblock %}

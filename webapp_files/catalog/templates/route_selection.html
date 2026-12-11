@@ -1,7 +1,7 @@
 {% extends "base_generic.html" %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}Routes{% endblock %}
+{% block title %}{% translate "Routes" %}{% endblock %}
 
 {% block page_css %}
   <link rel="stylesheet" href="{% static 'catalog/css/pages/route-rows.css' %}">
@@ -10,9 +10,9 @@
 
 {% block content %}
   <header class="page-title-band">
-    <h1>Routes</h1>
+    <h1>{% translate "Routes" %}</h1>
     {% if user.is_authenticated %}
-      <p><a class="route-import-link" href="{% url 'route-import' %}">+ Import a route</a></p>
+      <p><a class="route-import-link" href="{% url 'route-import' %}">+ {% translate "Import a route" %}</a></p>
     {% endif %}
   </header>
 
@@ -22,8 +22,8 @@
     <div class="route-search-bar">
       <label class="visually-hidden" for="{{ form.q.id_for_label }}">{{ form.q.label }}</label>
       <input type="search" name="q" id="{{ form.q.id_for_label }}" value="{{ query }}"
-             maxlength="100" placeholder="Search" autocomplete="off">
-      <button type="submit" class="route-search-btn">Search</button>
+             maxlength="100" placeholder="{% translate "Search" %}" autocomplete="off">
+      <button type="submit" class="route-search-btn">{% translate "Search" %}</button>
     </div>
 
     {# The checkboxes and the comfort card. On phones the card sits under the #}
@@ -44,7 +44,7 @@
       <span class="route-search-divider" aria-hidden="true"></span>
       <label class="route-check">
         <input type="checkbox" name="official" id="{{ form.official.id_for_label }}"{% if official %} checked{% endif %}>
-        Official<span class="visually-hidden"> routes only</span>
+        {% translate "Official" %}<span class="visually-hidden"> {% translate "routes only" %}</span>
       </label>
     </div>
 
@@ -52,8 +52,8 @@
       <fieldset class="comfort-filter">
         <legend>{{ form.comfort.label }}</legend>
         {# Clear sits in the card's top-right corner to keep the card short. #}
-        <a class="comfort-filter-clear" href="{% url 'route-list' %}">Clear</a>
-        <p class="comfort-filter-hint">Tap a number again to un-pick it.</p>
+        <a class="comfort-filter-clear" href="{% url 'route-list' %}">{% translate "Clear" %}</a>
+        <p class="comfort-filter-hint">{% translate "Tap a number again to un-pick it." %}</p>
         {# Real radio buttons drawn as circles on a line. #}
         {# js/comfort-unpick.js lets a second tap un-pick the circle. #}
         <div class="comfort-line">
@@ -63,18 +63,19 @@
           {% endfor %}
         </div>
         <div class="comfort-line-scale" aria-hidden="true">
-          <span>Less comfy</span>
-          <span>More comfy</span>
+          <span>{% translate "Less comfy" %}</span>
+          <span>{% translate "More comfy" %}</span>
         </div>
-        <p class="visually-hidden">Shows routes at least this comfortable. 1 means very uncomfortable and 5 means very comfortable.</p>
+        <p class="visually-hidden">{% translate "Shows routes at least this comfortable." %} {% translate "1 means very uncomfortable and 5 means very comfortable." %}</p>
       </fieldset>
+      <p><strong>Select a route's "Comments" button to view it's ratings, waypoints, route type, and color!</strong></p>
     </div>
   </form>
 
   {% if is_filtered %}
     <p class="route-search-summary">
-      Showing {{ route_list|length }} route{{ route_list|length|pluralize }}: {{ filter_summary|join:", " }}.
-      <a href="{% url 'route-list' %}">Clear</a>
+      {% blocktranslate trimmed count counter=route_list|length with summary=filter_summary|join:", " %}Showing {{ counter }} route: {{ summary }}.{% plural %}Showing {{ counter }} routes: {{ summary }}.{% endblocktranslate %}
+      <a href="{% url 'route-list' %}">{% translate "Clear" %}</a>
     </p>
   {% endif %}
 
@@ -85,16 +86,16 @@
       <li class="route-row route-color--{{ route.color|lower }}">
         <span class="route-name">{{ route.name }}</span>
         <span class="route-comfort">
-          <span class="route-comfort-label">Comfort rating</span>
-          <span class="route-comfort-value">{{ route.comfortability }}<span class="visually-hidden"> out of 5</span></span>
+          <span class="route-comfort-label">{% translate "Comfort rating" %}</span>
+          <span class="route-comfort-value">{{ route.comfortability }}<span class="visually-hidden"> {% translate "out of 5" %}</span></span>
         </span>
-        <a class="route-comments" href="{{ route.get_absolute_url }}">Comments</a>
+        <a class="route-comments" href="{{ route.get_absolute_url }}">{% translate "Comments" %}</a>
       </li>
     {% empty %}
      {% if is_filtered %}
       <li class="route-rows-empty">
-        No routes match your search.
-        <a href="{% url 'route-list' %}">Show all routes</a>
+        {% translate "No routes match your search." %}
+        <a href="{% url 'route-list' %}">{% translate "Show all routes" %}</a>
       </li>
      {% else %}
       {# Example rows, shown only while the database has no routes. #}
@@ -103,50 +104,50 @@
       <li class="route-row route-color--red">
         <span class="route-name">Red</span>
         <span class="route-comfort">
-          <span class="route-comfort-label">Comfort rating</span>
-          <span class="route-comfort-value">3<span class="visually-hidden"> out of 5</span></span>
+          <span class="route-comfort-label">{% translate "Comfort rating" %}</span>
+          <span class="route-comfort-value">3<span class="visually-hidden"> {% translate "out of 5" %}</span></span>
         </span>
-        <a class="route-comments" href="{% url 'route-detail' 1 %}">Comments</a>
+        <a class="route-comments" href="{% url 'route-detail' 1 %}">{% translate "Comments" %}</a>
       </li>
       <li class="route-row route-color--yellow">
         <span class="route-name">Yellow</span>
         <span class="route-comfort">
-          <span class="route-comfort-label">Comfort rating</span>
-          <span class="route-comfort-value">4<span class="visually-hidden"> out of 5</span></span>
+          <span class="route-comfort-label">{% translate "Comfort rating" %}</span>
+          <span class="route-comfort-value">4<span class="visually-hidden"> {% translate "out of 5" %}</span></span>
         </span>
-        <a class="route-comments" href="{% url 'route-detail' 2 %}">Comments</a>
+        <a class="route-comments" href="{% url 'route-detail' 2 %}">{% translate "Comments" %}</a>
       </li>
       <li class="route-row route-color--black">
         <span class="route-name">Black</span>
         <span class="route-comfort">
-          <span class="route-comfort-label">Comfort rating</span>
-          <span class="route-comfort-value">2<span class="visually-hidden"> out of 5</span></span>
+          <span class="route-comfort-label">{% translate "Comfort rating" %}</span>
+          <span class="route-comfort-value">2<span class="visually-hidden"> {% translate "out of 5" %}</span></span>
         </span>
-        <a class="route-comments" href="{% url 'route-detail' 3 %}">Comments</a>
+        <a class="route-comments" href="{% url 'route-detail' 3 %}">{% translate "Comments" %}</a>
       </li>
       <li class="route-row route-color--purple">
         <span class="route-name">Purple</span>
         <span class="route-comfort">
-          <span class="route-comfort-label">Comfort rating</span>
-          <span class="route-comfort-value">1<span class="visually-hidden"> out of 5</span></span>
+          <span class="route-comfort-label">{% translate "Comfort rating" %}</span>
+          <span class="route-comfort-value">1<span class="visually-hidden"> {% translate "out of 5" %}</span></span>
         </span>
-        <a class="route-comments" href="{% url 'route-detail' 4 %}">Comments</a>
+        <a class="route-comments" href="{% url 'route-detail' 4 %}">{% translate "Comments" %}</a>
       </li>
       <li class="route-row route-color--blue">
         <span class="route-name">Blue</span>
         <span class="route-comfort">
-          <span class="route-comfort-label">Comfort rating</span>
-          <span class="route-comfort-value">5<span class="visually-hidden"> out of 5</span></span>
+          <span class="route-comfort-label">{% translate "Comfort rating" %}</span>
+          <span class="route-comfort-value">5<span class="visually-hidden"> {% translate "out of 5" %}</span></span>
         </span>
-        <a class="route-comments" href="{% url 'route-detail' 5 %}">Comments</a>
+        <a class="route-comments" href="{% url 'route-detail' 5 %}">{% translate "Comments" %}</a>
       </li>
       <li class="route-row route-color--green">
         <span class="route-name">Green</span>
         <span class="route-comfort">
-          <span class="route-comfort-label">Comfort rating</span>
-          <span class="route-comfort-value">4<span class="visually-hidden"> out of 5</span></span>
+          <span class="route-comfort-label">{% translate "Comfort rating" %}</span>
+          <span class="route-comfort-value">4<span class="visually-hidden"> {% translate "out of 5" %}</span></span>
         </span>
-        <a class="route-comments" href="{% url 'route-detail' 6 %}">Comments</a>
+        <a class="route-comments" href="{% url 'route-detail' 6 %}">{% translate "Comments" %}</a>
       </li>
      {% endif %}
     {% endfor %}

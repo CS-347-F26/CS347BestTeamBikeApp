@@ -1,8 +1,8 @@
 {% extends "base_generic.html" %}
-{% load static %}
+{% load static i18n %}
 
 {# This page is also the edit page: profile_feedback_edit passes `feedback`. #}
-{% block title %}{% if feedback %}Edit feedback{% else %}Feedback{% endif %}: {{ route.name }}{% endblock %}
+{% block title %}{% if feedback %}{% translate "Edit feedback" %}{% else %}{% translate "Feedback" %}{% endif %}: {{ route.name }}{% endblock %}
 
 {# The whole page takes the route's light tint (route-color--<color> in main.css). #}
 {% block body_class %}route-color--{{ route.color|lower }} feedback-form-page{% endblock %}
@@ -13,7 +13,7 @@
 
 {% block content %}
   <header class="ff-header">
-    <p class="ff-kicker">{% if feedback %}Edit feedback{% else %}Give feedback{% endif %}</p>
+    <p class="ff-kicker">{% if feedback %}{% translate "Edit feedback" %}{% else %}{% translate "Give feedback" %}{% endif %}</p>
     <h1 class="ff-route-name">{{ route.name }}</h1>
   </header>
 
@@ -36,10 +36,10 @@
         {% endfor %}
       </div>
       <div class="ff-rating-scale" aria-hidden="true">
-        <span>Very uncomfortable</span>
-        <span>Very comfortable</span>
+        <span>{% translate "Very uncomfortable" %}</span>
+        <span>{% translate "Very comfortable" %}</span>
       </div>
-      <p class="visually-hidden">1 means very uncomfortable and 5 means very comfortable.</p>
+      <p class="visually-hidden">{% translate "1 means very uncomfortable and 5 means very comfortable." %}</p>
       {% for error in form.comfort_rating.errors %}
         <div id="rating-error" class="ff-error">{{ error }}</div>
       {% endfor %}
@@ -57,10 +57,10 @@
     </div>
 
     {% if feedback %}
-      <button type="submit" class="ff-submit">Save changes</button>
-      <a class="ff-cancel" href="{% url 'profile-feedback-list' %}">Cancel</a>
+      <button type="submit" class="ff-submit">{% translate "Save changes" %}</button>
+      <a class="ff-cancel" href="{% url 'profile-feedback-list' %}">{% translate "Cancel" %}</a>
     {% else %}
-      <button type="submit" class="ff-submit">Submit feedback</button>
+      <button type="submit" class="ff-submit">{% translate "Submit feedback" %}</button>
     {% endif %}
   </form>
 
@@ -75,11 +75,11 @@
           <circle cx="31" cy="19" r="2.5" fill="currentColor"/>
           <path d="M15 29c2.5 4 5.5 6 9 6s6.5-2 9-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
         </svg>
-        <h2 id="thanks-title" class="ff-thanks-title">Feedback received!</h2>
-        <p>Thank you for your feedback.</p>
+        <h2 id="thanks-title" class="ff-thanks-title">{% translate "Feedback received!" %}</h2>
+        <p>{% translate "Thank you for your feedback." %}</p>
         <div class="ff-thanks-actions">
-          <a class="ff-submit" href="{% url 'feedback-route-selection' %}">Back to routes</a>
-          <button type="button" class="ff-close" data-bs-dismiss="modal">Close</button>
+          <a class="ff-submit" href="{% url 'feedback-route-selection' %}">{% translate "Back to routes" %}</a>
+          <button type="button" class="ff-close" data-bs-dismiss="modal">{% translate "Close" %}</button>
         </div>
       </div>
     </div>
