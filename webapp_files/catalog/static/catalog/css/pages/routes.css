@@ -107,12 +107,12 @@
 }
 
 .route-search-btn:hover {
-  background-color: #063a4a;
+  background-color: #042e3b;
 }
 
 .route-search-btn:focus-visible,
 .comfort-filter-clear:focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -135,7 +135,7 @@
   font-weight: 700;
 }
 
-/* Dark teal, not slate: slate on the sage background is only 4.1:1. */
+/* Dark teal, not slate: slate on the sage background is only 6.3:1. */
 .comfort-filter-hint {
   margin: 0 0 0.4rem;
   color: var(--color-primary);
@@ -203,7 +203,7 @@
 }
 
 .comfort-line input:focus-visible + label {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -303,7 +303,7 @@
 }
 
 .route-check input:focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -312,7 +312,7 @@
   width: 2px;
   height: 24px;
   border-radius: 1px;
-  background-color: rgb(8 76 97 / 0.25);
+  background-color: rgb(6 63 81 / 0.25);
 }
 
 /* Checkboxes, then the comfort card. Phones: stacked. Wider screens: the

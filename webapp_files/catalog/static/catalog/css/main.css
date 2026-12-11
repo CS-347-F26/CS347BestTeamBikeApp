@@ -18,20 +18,21 @@
 :root {
   /* The app palette. Use the role names below in rules, not these directly,
      so a color can be swapped in one place. */
-  --color-dark-teal: #084c61;
-  --color-slate: #4f6d7a;
-  --color-yellow: #e3b505;
+  --color-dark-teal: #063f51;
+  --color-slate: #37515c;
+  --color-yellow: #f7dc7a;
   --color-light-teal: #56a3a6;
   --color-red: #db504a;
   --color-pale-sage: #d1e2df;
 
   /* Roles. Contrast notes are against white unless noted. */
-  --color-primary: var(--color-dark-teal);   /* header, tab bar, main buttons, headings; white text OK (9.5:1) */
-  --color-secondary: var(--color-slate);     /* secondary buttons, muted text, borders; 4.1:1 on the page background, so use it for bold/large text only */
-  --color-accent: var(--color-yellow);       /* active tab, selected states, highlights; never as text on white (1.9:1), use dark text on it */
+  --color-primary: var(--color-dark-teal);   /* header, tab bar, main buttons, headings; white text OK (11.4:1) */
+  --color-secondary: var(--color-slate);     /* secondary buttons, muted text, borders; 8.4:1 on white, 6.3:1 on the page background (AA; use dark teal for small text on sage if AAA matters) */
+  --color-accent: var(--color-yellow);       /* active tab, selected states, highlights; only on the dark teal bars (8.4:1); never on white or sage (1.4:1 / 1.0:1), use dark text on it */
+  --color-focus: var(--color-dark-teal);     /* keyboard focus ring on light surfaces (white 11.4:1, sage 8.5:1); dark bars use the accent */
   --color-positive: var(--color-light-teal); /* success, "comfortable" ratings, hover; use dark text on it (white is 2.9:1) */
   --color-danger: var(--color-red);          /* errors, delete, "unsafe"; white text only when bold/large (4.0:1) */
-  --color-background: var(--color-pale-sage);   /* dark teal text on it: 7.1:1 */
+  --color-background: var(--color-pale-sage);   /* dark teal text on it: 8.5:1 */
   --color-text: var(--color-dark-teal);
 
   /* Bootstrap reads these for the page background and text color. */
@@ -97,7 +98,7 @@
   --bs-nav-link-color: #fff;
   --bs-nav-link-hover-color: var(--color-accent);
   --bs-nav-pills-link-active-bg: var(--color-accent);
-  --bs-nav-pills-link-active-color: var(--color-primary);  /* dark teal on yellow: 4.9:1 */
+  --bs-nav-pills-link-active-color: var(--color-primary);  /* dark teal on yellow: 8.4:1 */
 }
 
 .app-header .nav-link {
@@ -192,7 +193,7 @@ body {
 
 .tab-bar-link:hover,
 .tab-bar-link.active {
-  color: var(--color-accent);  /* yellow on dark teal: 4.9:1 */
+  color: var(--color-accent);  /* yellow on dark teal: 8.4:1 */
 }
 
 .tab-bar-link.active {

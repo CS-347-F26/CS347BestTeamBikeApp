@@ -37,7 +37,7 @@ body.feedback-form-page {
   padding: 1.5rem 1.25rem;
   border-radius: 1rem;
   background-color: #fff;
-  box-shadow: 0 4px 16px rgb(8 76 97 / 0.12);
+  box-shadow: 0 4px 16px rgb(6 63 81 / 0.12);
 }
 
 /* --- Comfort rating: five square buttons ------------------------------- */
@@ -94,7 +94,7 @@ body.feedback-form-page {
 }
 
 .ff-rating-options input:focus-visible + label {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -102,7 +102,7 @@ body.feedback-form-page {
   display: flex;
   justify-content: space-between;
   margin-top: 0.4rem;
-  color: var(--color-secondary);  /* slate on white: 5.5:1 */
+  color: var(--color-secondary);  /* slate on white: 8.4:1 */
   font-size: 0.85rem;
 }
 
@@ -179,7 +179,7 @@ body.feedback-form-page {
 
 .ff-submit:hover,
 .ff-submit:active {
-  background-color: #063a4a;
+  background-color: #042e3b;
   color: #fff;
 }
 
@@ -207,7 +207,7 @@ body.feedback-form-page {
 .ff-submit:focus-visible,
 .ff-cancel:focus-visible,
 .ff-close:focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 
