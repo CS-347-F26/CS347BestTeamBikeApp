@@ -706,6 +706,94 @@ class LoginLogoutTests(TestCase):
         self.assertEqual(response.status_code, 405)
 
 
+class AuthLoggingTests(TestCase):
+    """Logins, logouts and failed logins are logged with how they happened (I180)."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(username="rider", password="test-pass-123")
+
+    def _auth_record(self, captured, event):
+        return next(r for r in captured.records if getattr(r, "event", None) == event)
+
+    def test_login_form_logs_method(self):
+        with self.assertLogs("catalog.auth", level="INFO") as captured:
+            self.client.post(
+                reverse("login"), {"username": "rider", "password": "test-pass-123"}
+            )
+        record = self._auth_record(captured, "user_logged_in")
+        self.assertEqual(record.auth_method, "login_form")
+        self.assertEqual(record.user_id, self.user.pk)
+        self.assertEqual(record.username, "rider")
+        self.assertEqual(record.getMessage(), 'user "rider" logged in via login form')
+
+    def test_admin_login_logs_method(self):
+        User.objects.create_superuser(username="boss", password="test-pass-123")
+        with self.assertLogs("catalog.auth", level="INFO") as captured:
+            self.client.post(
+                reverse("admin:login"),
+                {"username": "boss", "password": "test-pass-123"},
+            )
+        record = self._auth_record(captured, "user_logged_in")
+        self.assertEqual(record.auth_method, "admin")
+        self.assertEqual(record.username, "boss")
+
+    def test_signup_logs_method(self):
+        with self.assertLogs("catalog.auth", level="INFO") as captured:
+            self.client.post(
+                reverse("signup"),
+                {
+                    "username": "biker_24",
+                    "password1": "I_lov3-bIkIng43",
+                    "password2": "I_lov3-bIkIng43",
+                },
+            )
+        record = self._auth_record(captured, "user_logged_in")
+        self.assertEqual(record.auth_method, "signup")
+        self.assertEqual(record.username, "biker_24")
+
+    def test_logout_is_logged(self):
+        self.client.login(username="rider", password="test-pass-123")
+        with self.assertLogs("catalog.auth", level="INFO") as captured:
+            self.client.post(reverse("logout"))
+        record = self._auth_record(captured, "user_logged_out")
+        self.assertEqual(record.username, "rider")
+        self.assertEqual(record.user_id, self.user.pk)
+
+    def test_failed_login_logs_username_but_not_password(self):
+        with self.assertLogs("catalog.auth", level="WARNING") as captured:
+            self.client.post(
+                reverse("login"), {"username": "rider", "password": "secret-wrong-pass"}
+            )
+        record = self._auth_record(captured, "user_login_failed")
+        self.assertEqual(record.levelname, "WARNING")
+        self.assertEqual(record.auth_method, "login_form")
+        self.assertEqual(record.username, "rider")
+        payload = JSONFormatter().format(record)
+        self.assertNotIn("secret-wrong-pass", payload)
+
+    def test_request_log_says_user_logged_in(self):
+        with self.assertLogs("catalog.request", level="INFO") as captured:
+            self.client.post(
+                reverse("login"), {"username": "rider", "password": "test-pass-123"}
+            )
+        record = captured.records[0]
+        self.assertEqual(record.action, 'user "rider" logged in via login form')
+        self.assertEqual(record.view, "login")
+        self.assertIn("POST /accounts/login/ -> 302", record.getMessage())
+        self.assertIn('user "rider" logged in via login form', record.getMessage())
+        payload = json.loads(JSONFormatter().format(record))
+        self.assertEqual(payload["action"], record.action)
+        self.assertNotIn("test-pass-123", json.dumps(payload))
+
+    def test_request_log_without_action_has_dash(self):
+        with self.assertLogs("catalog.request", level="INFO") as captured:
+            self.client.get(reverse("index"))
+        record = captured.records[0]
+        self.assertEqual(record.action, "-")
+        self.assertEqual(record.view, "index")
+        self.assertIn("GET /home/ -> 200", record.getMessage())
+
+
 class AuthEnforcedTests(TestCase):
     def setUp(self):
         User.objects.create_user(username="rider", password="test-pass-123")
