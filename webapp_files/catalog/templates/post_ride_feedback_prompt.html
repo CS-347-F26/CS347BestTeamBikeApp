@@ -12,7 +12,7 @@
     {% blocktranslate trimmed with route_name=route.name %}Yes, give feedback on {{ route_name }}{% endblocktranslate %}
   </a>
 
-  <a href="{% url 'index' %}">
+  <a href="{% url 'landing' %}">
     {% translate "No, maybe later" %}
   </a>
 {% endblock %}

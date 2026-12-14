@@ -1,4 +1,7 @@
 import json
+import logging
+import logging.config
+import tempfile
 from datetime import timedelta
 from io import StringIO
 from pathlib import Path
@@ -25,13 +28,23 @@ from .models import (
     VapidKeyPair,
     Waypoint,
 )
-from .log_formatters import JSONFormatter
+from .log_formatters import JSONFormatter, TextFormatter
+from biketransit.logging_config import build_logging
+from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from .push import (
     get_vapid_keys,
     send_explore_reminders,
     send_ride_feedback_reminders,
 )
-from .route_import import RouteImportError, parse_route_file
+from .route_import import (
+    COLOR_HEX,
+    SUPPORTED_COLORS,
+    RouteImportError,
+    color_from_hex,
+    color_hex,
+    parse_route_file,
+)
 from django.core.files.uploadedfile import SimpleUploadedFile
 
 
@@ -584,6 +597,86 @@ class RouteLoggingTests(TestCase):
         self.assertTrue(all(record.source == "map" for record in loaded_routes))
 
 
+class LoggingConfigTests(TestCase):
+    """build_logging() turns LOG_HANDLERS / LOG_FILE / LOG_FORMAT into Django's
+    LOGGING setting (I180)."""
+
+    def test_default_is_console_json(self):
+        config = build_logging()
+        self.assertEqual(config["root"]["handlers"], ["console"])
+        self.assertEqual(config["handlers"]["console"]["formatter"], "json")
+        self.assertEqual(config["root"]["level"], "INFO")
+
+    def test_file_handler_is_added_and_folder_created(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = build_logging(
+                handlers=["console", "file"],
+                log_file="nested/logs/app.log",
+                base_dir=tmp,
+            )
+            self.assertEqual(config["root"]["handlers"], ["console", "file"])
+            file_handler = config["handlers"]["file"]
+            self.assertEqual(
+                file_handler["class"], "logging.handlers.WatchedFileHandler"
+            )
+            self.assertEqual(
+                file_handler["filename"], str(Path(tmp) / "nested/logs/app.log")
+            )
+            self.assertTrue((Path(tmp) / "nested/logs").is_dir())
+
+    def test_file_only_and_text_format(self):
+        config = build_logging(
+            handlers=["file"], log_file="/tmp/ignored.log", fmt="TEXT", level="debug"
+        )
+        self.assertEqual(list(config["handlers"]), ["file"])
+        self.assertEqual(config["handlers"]["file"]["formatter"], "text")
+        self.assertEqual(config["root"]["level"], "DEBUG")
+
+    def test_bad_values_are_rejected(self):
+        with self.assertRaises(ImproperlyConfigured):
+            build_logging(handlers=["consol"])
+        with self.assertRaises(ImproperlyConfigured):
+            build_logging(handlers=[])
+        with self.assertRaises(ImproperlyConfigured):
+            build_logging(fmt="xml")
+
+    def test_logs_are_written_to_the_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            logging.config.dictConfig(
+                build_logging(handlers=["file"], log_file="app.log", base_dir=tmp)
+            )
+            try:
+                logging.getLogger("catalog.auth").info(
+                    "written to file", extra={"event": "file_test"}
+                )
+            finally:
+                # Put the project's own logging back for the other tests.
+                for handler in logging.getLogger().handlers:
+                    handler.close()
+                logging.config.dictConfig(settings.LOGGING)
+            line = (Path(tmp) / "app.log").read_text(encoding="utf-8").strip()
+        payload = json.loads(line)
+        self.assertEqual(payload["message"], "written to file")
+        self.assertEqual(payload["event"], "file_test")
+
+    def test_text_format_is_one_plain_line(self):
+        record = logging.LogRecord(
+            "catalog.auth",
+            logging.INFO,
+            __file__,
+            1,
+            'user "rider" logged in via login form',
+            None,
+            None,
+        )
+        line = TextFormatter().format(record)
+        self.assertRegex(
+            line,
+            r"^\d\d:\d\d:\d\d INFO    catalog\.auth: "
+            r'user "rider" logged in via login form$',
+        )
+
+
 class HealthCheckTests(TestCase):
     def test_health_check_reports_database_availability(self):
         response = self.client.get(reverse("healthz"))
@@ -626,7 +719,9 @@ class ProfileDeleteTests(TestCase):
         self.client.login(username="rider", password="test-pass-123")
         user_id = self.user.pk
         response = self.client.post(self.url)
-        self.assertRedirects(response, reverse("index"), fetch_redirect_response=False)
+        self.assertRedirects(
+            response, reverse("landing"), fetch_redirect_response=False
+        )
         self.assertFalse(User.objects.filter(username="rider").exists())
         self.assertNotIn("_auth_user_id", self.client.session)
         event = AuditEvent.objects.get(
@@ -651,7 +746,9 @@ class LoginLogoutTests(TestCase):
         response = self.client.post(
             reverse("login"), {"username": "rider", "password": "test-pass-123"}
         )
-        self.assertRedirects(response, reverse("index"), fetch_redirect_response=False)
+        self.assertRedirects(
+            response, reverse("landing"), fetch_redirect_response=False
+        )
         self.assertIn("_auth_user_id", self.client.session)
 
     def test_login_with_wrong_password_fails(self):
@@ -687,9 +784,11 @@ class LoginLogoutTests(TestCase):
     def test_logout_via_post_ends_session(self):
         self.client.login(username="rider", password="test-pass-123")
         response = self.client.post(reverse("logout"))
-        self.assertRedirects(response, reverse("index"), fetch_redirect_response=False)
+        self.assertRedirects(
+            response, reverse("landing"), fetch_redirect_response=False
+        )
         self.assertNotIn("_auth_user_id", self.client.session)
-        self.assertContains(self.client.get(reverse("index")), "Log in")
+        self.assertContains(self.client.get(reverse("landing")), "Log in")
 
     def test_profile_has_logout_form(self):
         """The profile's Account card has its own Log out button (a POST form)."""
@@ -704,6 +803,249 @@ class LoginLogoutTests(TestCase):
         self.client.login(username="rider", password="test-pass-123")
         response = self.client.get(reverse("logout"))
         self.assertEqual(response.status_code, 405)
+
+
+class AuthLoggingTests(TestCase):
+    """Logins, logouts and failed logins are logged with how they happened (I180)."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(username="rider", password="test-pass-123")
+
+    def _auth_record(self, captured, event):
+        return next(r for r in captured.records if getattr(r, "event", None) == event)
+
+    def test_login_form_logs_method(self):
+        with self.assertLogs("catalog.auth", level="INFO") as captured:
+            self.client.post(
+                reverse("login"), {"username": "rider", "password": "test-pass-123"}
+            )
+        record = self._auth_record(captured, "user_logged_in")
+        self.assertEqual(record.auth_method, "login_form")
+        self.assertEqual(record.user_id, self.user.pk)
+        self.assertEqual(record.username, "rider")
+        self.assertEqual(record.getMessage(), 'user "rider" logged in via login form')
+
+    def test_admin_login_logs_method(self):
+        User.objects.create_superuser(username="boss", password="test-pass-123")
+        with self.assertLogs("catalog.auth", level="INFO") as captured:
+            self.client.post(
+                reverse("admin:login"),
+                {"username": "boss", "password": "test-pass-123"},
+            )
+        record = self._auth_record(captured, "user_logged_in")
+        self.assertEqual(record.auth_method, "admin")
+        self.assertEqual(record.username, "boss")
+
+    def test_signup_logs_method(self):
+        with self.assertLogs("catalog.auth", level="INFO") as captured:
+            self.client.post(
+                reverse("signup"),
+                {
+                    "username": "biker_24",
+                    "password1": "I_lov3-bIkIng43",
+                    "password2": "I_lov3-bIkIng43",
+                },
+            )
+        record = self._auth_record(captured, "user_logged_in")
+        self.assertEqual(record.auth_method, "signup")
+        self.assertEqual(record.username, "biker_24")
+
+    def test_logout_is_logged(self):
+        self.client.login(username="rider", password="test-pass-123")
+        with self.assertLogs("catalog.auth", level="INFO") as captured:
+            self.client.post(reverse("logout"))
+        record = self._auth_record(captured, "user_logged_out")
+        self.assertEqual(record.username, "rider")
+        self.assertEqual(record.user_id, self.user.pk)
+
+    def test_failed_login_logs_username_but_not_password(self):
+        with self.assertLogs("catalog.auth", level="WARNING") as captured:
+            self.client.post(
+                reverse("login"), {"username": "rider", "password": "secret-wrong-pass"}
+            )
+        record = self._auth_record(captured, "user_login_failed")
+        self.assertEqual(record.levelname, "WARNING")
+        self.assertEqual(record.auth_method, "login_form")
+        self.assertEqual(record.username, "rider")
+        payload = JSONFormatter().format(record)
+        self.assertNotIn("secret-wrong-pass", payload)
+
+    def test_request_log_says_user_logged_in(self):
+        with self.assertLogs("catalog.request", level="INFO") as captured:
+            self.client.post(
+                reverse("login"), {"username": "rider", "password": "test-pass-123"}
+            )
+        record = captured.records[0]
+        self.assertEqual(record.action, 'user "rider" logged in via login form')
+        self.assertEqual(record.view, "login")
+        self.assertIn("POST /accounts/login/ -> 302", record.getMessage())
+        self.assertIn('user "rider" logged in via login form', record.getMessage())
+        payload = json.loads(JSONFormatter().format(record))
+        self.assertEqual(payload["action"], record.action)
+        self.assertNotIn("test-pass-123", json.dumps(payload))
+
+    def test_request_log_without_action_has_dash(self):
+        with self.assertLogs("catalog.request", level="INFO") as captured:
+            self.client.get(reverse("index"))
+        record = captured.records[0]
+        self.assertEqual(record.action, "-")
+        self.assertEqual(record.view, "index")
+        self.assertIn("GET /home/ -> 200", record.getMessage())
+
+
+class ActionLoggingTests(TestCase):
+    """What riders change is logged to catalog.actions with a named event (I180)."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(username="rider", password="test-pass-123")
+        self.route = Route.objects.create(name="Red Line", color="red")
+        self.client.login(username="rider", password="test-pass-123")
+
+    def _record(self, captured, event):
+        return next(r for r in captured.records if getattr(r, "event", None) == event)
+
+    def test_formatter_prints_any_extra_field(self):
+        with self.assertLogs("catalog.actions", level="INFO") as captured:
+            logging.getLogger("catalog.actions").info(
+                "hello", extra={"event": "test", "brand_new_field": 7}
+            )
+        payload = json.loads(JSONFormatter().format(captured.records[0]))
+        self.assertEqual(payload["brand_new_field"], 7)
+        self.assertEqual(payload["message"], "hello")
+        self.assertNotIn("args", payload)
+
+    def test_route_import_edit_and_delete_are_logged(self):
+        upload = SimpleUploadedFile(
+            "route.geojson",
+            json.dumps(RouteImportTests.GEOJSON_IO).encode(),
+            "application/geo+json",
+        )
+        with self.assertLogs("catalog.actions", level="INFO") as captured:
+            self.client.post(reverse("route-import"), {"file": upload})
+        record = self._record(captured, "route_imported")
+        self.assertEqual(record.count, 1)
+        self.assertEqual(record.skipped, 1)
+        self.assertEqual(record.user_id, self.user.pk)
+        route = Route.objects.get(pk=record.route_ids[0])
+        self.assertEqual(route.name, "Campus Loop")
+
+        upload = SimpleUploadedFile(
+            "route.geojson",
+            json.dumps(RouteImportTests.GEOJSON_IO).encode(),
+            "application/geo+json",
+        )
+        with self.assertLogs("catalog.actions", level="INFO") as captured:
+            self.client.post(reverse("route-edit", args=[route.pk]), {"file": upload})
+        self.assertEqual(self._record(captured, "route_edited").route_id, route.pk)
+
+        with self.assertLogs("catalog.request", level="INFO") as captured:
+            self.client.post(reverse("route-delete", args=[route.pk]))
+        self.assertIn(
+            f'deleted route "Campus Loop" (id {route.pk})', captured.records[0].action
+        )
+
+    def test_feedback_submit_edit_and_delete_are_logged(self):
+        with self.assertLogs("catalog.actions", level="INFO") as captured:
+            self.client.post(
+                reverse("feedback-form", args=[self.route.pk]),
+                {"comfort_rating": "4", "text": "Private words"},
+            )
+        record = self._record(captured, "feedback_submitted")
+        self.assertEqual(record.route_name, "Red Line")
+        self.assertEqual(record.comfort_rating, 4)
+        # Feedback text is never logged.
+        self.assertNotIn("Private words", JSONFormatter().format(record))
+        feedback_id = record.feedback_id
+
+        with self.assertLogs("catalog.actions", level="INFO") as captured:
+            self.client.post(
+                reverse("profile-feedback-edit", args=[feedback_id]),
+                {"comfort_rating": "2", "text": ""},
+            )
+        self.assertEqual(self._record(captured, "feedback_edited").comfort_rating, 2)
+
+        with self.assertLogs("catalog.actions", level="INFO") as captured:
+            self.client.post(reverse("profile-feedback-delete", args=[feedback_id]))
+        self.assertEqual(
+            self._record(captured, "feedback_deleted").feedback_id, feedback_id
+        )
+
+    def test_profile_edit_logs_field_names_not_values(self):
+        with self.assertLogs("catalog.actions", level="INFO") as captured:
+            self.client.post(
+                reverse("profile-edit"), {"username": "biker_24", "comfortability": 3}
+            )
+        record = self._record(captured, "profile_edited")
+        self.assertIn("username", record.changed_fields)
+        self.assertNotIn("biker_24", record.getMessage())
+
+    def test_account_delete_logs_logout_then_delete(self):
+        user_id = self.user.pk
+        with self.assertLogs("catalog.request", level="INFO") as captured:
+            self.client.post(reverse("profile-delete"))
+        self.assertEqual(
+            captured.records[0].action,
+            'user "rider" logged out; deleted account "rider"',
+        )
+        with self.assertLogs("catalog.actions", level="INFO") as captured:
+            other = User.objects.create_user(username="ana", password="test-pass-123")
+            self.client.login(username="ana", password="test-pass-123")
+            self.client.post(reverse("profile-delete"))
+        record = self._record(captured, "account_deleted")
+        self.assertEqual(record.user_id, other.pk)
+        self.assertEqual(record.username, "ana")
+        self.assertNotEqual(record.user_id, user_id)
+
+    def test_signup_is_logged_before_login(self):
+        self.client.logout()
+        with self.assertLogs("catalog.request", level="INFO") as captured:
+            self.client.post(
+                reverse("signup"),
+                {
+                    "username": "biker_24",
+                    "password1": "I_lov3-bIkIng43",
+                    "password2": "I_lov3-bIkIng43",
+                },
+            )
+        self.assertEqual(
+            captured.records[0].action,
+            'user "biker_24" signed up; user "biker_24" logged in via sign up',
+        )
+
+    def test_ride_and_push_subscription_are_logged(self):
+        with self.assertLogs("catalog.actions", level="INFO") as captured:
+            self.client.post(reverse("route-rides", args=[self.route.pk]))
+        self.assertEqual(
+            self._record(captured, "ride_recorded").route_id, self.route.pk
+        )
+
+        subscription = {
+            "endpoint": "https://push.example.com/send/secret-endpoint",
+            "keys": {"p256dh": "BPublicKeyText", "auth": "authSecret"},
+        }
+        for method, event in (
+            ("post", "push_subscribed"),
+            ("delete", "push_unsubscribed"),
+        ):
+            with self.subTest(event=event):
+                with self.assertLogs("catalog.actions", level="INFO") as captured:
+                    getattr(self.client, method)(
+                        reverse("push-subscriptions"),
+                        data=json.dumps(subscription),
+                        content_type="application/json",
+                    )
+                record = self._record(captured, event)
+                payload = JSONFormatter().format(record)
+                self.assertNotIn("secret-endpoint", payload)
+                self.assertNotIn("authSecret", payload)
+
+    def test_push_reminder_run_is_logged(self):
+        with self.assertLogs("catalog.push", level="DEBUG") as captured:
+            call_command("send_push_reminders", verbosity=0, stdout=StringIO())
+        record = self._record(captured, "push_reminders_sent")
+        # Nothing was due, so it's a quiet DEBUG line.
+        self.assertEqual(record.levelname, "DEBUG")
+        self.assertEqual(record.ride_reminders, 0)
 
 
 class AuthEnforcedTests(TestCase):
@@ -830,7 +1172,7 @@ class RouteListPageTests(TestCase):
         html = self.client.get(reverse("route-list")).content.decode()
         self.assertIn('class="route-row route-color--red"', html)
         self.assertIn('<span class="route-name">Red Line</span>', html)
-        self.assertIn(f'href="{route.get_absolute_url()}">Comments</a>', html)
+        self.assertIn(f'href="{route.get_absolute_url()}">About</a>', html)
         self.assertEqual(html.count("Comfort rating"), 1)
 
 
@@ -1428,6 +1770,61 @@ class RouteMetadataTests(TestCase):
             nested_subroute.full_clean()
 
 
+class RouteColorTests(TestCase):
+    """Each supported route color has one hex code (claim I60, issue #48)."""
+
+    def test_every_color_has_a_hex_code_and_css_class(self):
+        css = (
+            Path(__file__).resolve().parent / "static/catalog/css/main.css"
+        ).read_text(encoding="utf-8")
+        self.assertEqual(SUPPORTED_COLORS, list(COLOR_HEX))
+        self.assertEqual(len(set(COLOR_HEX.values())), len(COLOR_HEX))
+        for name, hex_code in COLOR_HEX.items():
+            with self.subTest(color=name):
+                self.assertRegex(hex_code, r"^#[0-9A-F]{6}$")
+                self.assertIn(f".route-color--{name} ", css)
+
+    def test_hex_codes_match_the_map(self):
+        # The map draws lines with CSS named colors, so these must match.
+        self.assertEqual(COLOR_HEX["red"], "#FF0000")
+        self.assertEqual(COLOR_HEX["green"], "#008000")
+        self.assertEqual(COLOR_HEX["indigo"], "#4B0082")
+
+    def test_color_hex_looks_up_names(self):
+        self.assertEqual(color_hex("red"), "#FF0000")
+        self.assertEqual(color_hex(" Blue "), "#0000FF")
+        self.assertEqual(color_hex("teal"), "")
+        self.assertEqual(color_hex(""), "")
+        self.assertEqual(color_hex(None), "")
+
+    def test_color_from_hex_finds_the_name(self):
+        for value in ("#FF0000", "#ff0000", "ff0000", " #Ff0000 "):
+            with self.subTest(value=value):
+                self.assertEqual(color_from_hex(value), "red")
+        for value in ("#123456", "#F00", "red", "", None):
+            with self.subTest(value=value):
+                self.assertEqual(color_from_hex(value), "")
+
+    def test_round_trip_for_every_color(self):
+        for name in SUPPORTED_COLORS:
+            with self.subTest(color=name):
+                self.assertEqual(color_from_hex(color_hex(name)), name)
+
+    def test_help_page_lists_every_hex_code(self):
+        # The help page lists the colors by hand; keep it in step with COLOR_HEX.
+        html = self.client.get(reverse("help")).content.decode()
+        for name, hex_code in COLOR_HEX.items():
+            with self.subTest(color=name):
+                self.assertIn(f"{name} ({hex_code})", html)
+
+    def test_official_routes_use_supported_colors(self):
+        colors = {
+            color.lower() for color in Route.objects.values_list("color", flat=True)
+        }
+        self.assertTrue(colors)
+        self.assertLessEqual(colors, set(SUPPORTED_COLORS))
+
+
 class RouteImportTests(TestCase):
     """Riders upload a GeoJSON file (geojson.io or the team's waypoints.json
     format) at /routes/import/ to add user-made routes."""
@@ -1514,6 +1911,48 @@ class RouteImportTests(TestCase):
 
     # --- parser ----------------------------------------------------------
 
+    # --- color dropdown (claim I60, issue #48) ------------------------------
+
+    def test_color_dropdown_shows_hex_codes(self):
+        html = self.client.get(reverse("route-import")).content.decode()
+        self.assertIn(
+            '<option value="" selected>Use the file&#x27;s color</option>', html
+        )
+        for name, hex_code in COLOR_HEX.items():
+            with self.subTest(color=name):
+                self.assertIn(
+                    f'<option value="{name}" data-hex="{hex_code}">'
+                    f"{name.title()} — {hex_code}</option>",
+                    html,
+                )
+
+    def test_color_dropdown_has_swatch_and_script(self):
+        html = self.client.get(reverse("route-import")).content.decode()
+        self.assertIn('data-color-swatch="color-swatch"', html)
+        self.assertIn(
+            '<span id="color-swatch" class="color-swatch" aria-hidden="true" hidden>',
+            html,
+        )
+        self.assertIn("catalog/js/color-swatch.js", html)
+
+    def test_edit_form_color_dropdown_shows_hex_codes(self):
+        self.upload(self.GEOJSON_IO)
+        route = self.new_routes().get()
+        html = self.client.get(reverse("route-edit", args=[route.pk])).content.decode()
+        self.assertIn("Use the file&#x27;s or current color", html)
+        self.assertIn(
+            '<option value="blue" data-hex="#0000FF">Blue — #0000FF</option>', html
+        )
+        self.assertIn('id="color-swatch"', html)
+
+    def test_picked_color_is_kept_after_an_error(self):
+        response = self.upload(b"not json", color="green")
+        html = response.content.decode()
+        self.assertIn(
+            '<option value="green" selected data-hex="#008000">Green — #008000</option>',
+            html,
+        )
+
     def test_parse_multilinestring_is_joined(self):
         result = parse_route_file(
             {
@@ -1560,6 +1999,96 @@ class RouteImportTests(TestCase):
         for label, data in bad.items():
             with self.subTest(label), self.assertRaises(RouteImportError):
                 parse_route_file(data)
+
+    # --- hex colors (claim I60, issue #48) -----------------------------------
+
+    def parse_color(self, properties, **kwargs):
+        data = {
+            "type": "Feature",
+            "properties": properties,
+            "geometry": {
+                "type": "LineString",
+                "coordinates": [[-78.1, 38.1], [-78.2, 38.2]],
+            },
+        }
+        return parse_route_file(data, **kwargs).routes[0].color
+
+    def test_color_can_be_a_hex_code(self):
+        for value in ("#FF0000", "#ff0000", "ff0000", "Red", "red"):
+            with self.subTest(value=value):
+                self.assertEqual(self.parse_color({"color": value}), "red")
+
+    def test_color_hex_and_stroke_are_used_when_color_is_missing(self):
+        self.assertEqual(self.parse_color({"color_hex": "#008000"}), "green")
+        self.assertEqual(self.parse_color({"stroke": "#4b0082"}), "indigo")
+        # color_hex comes before stroke.
+        self.assertEqual(
+            self.parse_color({"color_hex": "#008000", "stroke": "#4B0082"}), "green"
+        )
+
+    def test_color_wins_over_color_hex_and_stroke(self):
+        self.assertEqual(
+            self.parse_color(
+                {"color": "blue", "color_hex": "#008000", "stroke": "#FF0000"}
+            ),
+            "blue",
+        )
+
+    def test_form_color_wins_over_every_file_color(self):
+        self.assertEqual(
+            self.parse_color(
+                {"color": "#0000FF", "color_hex": "#0000FF", "stroke": "#0000FF"},
+                override_color="purple",
+            ),
+            "purple",
+        )
+
+    def test_unsupported_hex_color_is_an_error_listing_hex_codes(self):
+        for properties in ({"color": "#123456"}, {"color_hex": "#123456"}):
+            with self.subTest(properties=properties):
+                with self.assertRaises(RouteImportError) as caught:
+                    self.parse_color(properties)
+                message = str(caught.exception)
+                self.assertIn("“#123456”", message)
+                self.assertIn("red (#FF0000)", message)
+                self.assertIn("indigo (#4B0082)", message)
+
+    def test_geojson_io_default_gray_stroke_falls_back(self):
+        # geojson.io gives every line stroke #555555: not an error, the
+        # form's color (or the route's current one) is used instead.
+        self.assertEqual(
+            self.parse_color({"stroke": "#555555"}, default_color="orange"), "orange"
+        )
+        with self.assertRaises(RouteImportError):
+            self.parse_color({"stroke": "#555555"})
+
+    def test_upload_with_only_a_hex_color(self):
+        data = json.loads(json.dumps(self.GEOJSON_IO))
+        data["features"][0]["properties"] = {"name": "Hex Loop", "stroke": "#FFA500"}
+        self.upload(data)
+        route = self.new_routes().get()
+        self.assertEqual((route.name, route.color), ("Hex Loop", "orange"))
+
+    def test_form_name_overrides_every_name_in_the_file(self):
+        self.upload(self.TEAM_FORMAT, name="My Commute")
+        # Several routes in one file get the form's name, numbered.
+        names = set(self.new_routes().values_list("name", flat=True))
+        self.assertEqual(names, {"My Commute 1", "My Commute 2"})
+
+    def test_exported_file_with_every_color_imports_again(self):
+        self.upload(self.GEOJSON_IO)
+        route = self.new_routes().get()
+        self.before.add(route.pk)
+        for name in COLOR_HEX:
+            with self.subTest(color=name):
+                Route.objects.filter(pk=route.pk).update(color=name)
+                exported = self.client.get(
+                    reverse("route-export", args=[route.pk])
+                ).content
+                self.upload(exported)
+                copy = self.new_routes().get()
+                self.assertEqual(copy.color, name)
+                self.before.add(copy.pk)
 
     # --- view ------------------------------------------------------------
 
@@ -1684,6 +2213,9 @@ class RouteImportTests(TestCase):
         self.assertEqual(data["type"], "FeatureCollection")
         self.assertEqual(line["properties"]["name"], "Test Main")
         self.assertEqual(line["properties"]["color"], "green")
+        self.assertEqual(line["properties"]["color_hex"], "#008000")
+        # geojson.io draws the line with "stroke".
+        self.assertEqual(line["properties"]["stroke"], "#008000")
         self.assertEqual(
             line["geometry"],
             {"type": "LineString", "coordinates": [[-78.80, 38.40], [-78.81, 38.41]]},
@@ -1879,6 +2411,21 @@ class RouteImportTests(TestCase):
         copy = self.new_routes().get()
         self.assertEqual((copy.name, copy.color), ("Campus Loop", "blue"))
         self.assertEqual(copy.route_waypoints.count(), 3)
+
+    def test_export_hex_matches_every_color(self):
+        self.upload(self.GEOJSON_IO)
+        route = self.new_routes().get()
+        for name, hex_code in COLOR_HEX.items():
+            with self.subTest(color=name):
+                # Stored names may be capitalized (e.g. "Green" in waypoints.json).
+                Route.objects.filter(pk=route.pk).update(color=name.title())
+                data = json.loads(
+                    self.client.get(reverse("route-export", args=[route.pk])).content
+                )
+                properties = data["features"][0]["properties"]
+                self.assertEqual(properties["color"], name)
+                self.assertEqual(properties["color_hex"], hex_code)
+                self.assertEqual(properties["stroke"], hex_code)
 
     def test_bad_file_shows_error_and_saves_nothing(self):
         empty = json.dumps({"type": "FeatureCollection", "features": []}).encode()

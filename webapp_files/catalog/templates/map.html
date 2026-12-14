@@ -87,7 +87,7 @@
         {% endif %}
       {% endfor %}
     </ul>
-  </section>
+  </section> -->
 
   {% if user.is_authenticated %}
     {# push.js POSTs here when End route is tapped; it swaps 0 for the route id. #}
@@ -128,8 +128,8 @@
 
     const mapIntro =
       document.querySelector(".map-intro");
-    const routeGlossary =
-      document.querySelector(".route-glossary");
+    // const routeGlossary =
+    //   document.querySelector(".route-glossary");
     const tabBar =
       document.querySelector(".tab-bar");
 
@@ -709,7 +709,7 @@
 
       navigationUi.hidden = false;
       mapIntro.hidden = true;
-      routeGlossary.hidden = true;
+      // routeGlossary.hidden = true;
 
       if (tabBar) {
         tabBar.hidden = true;
@@ -729,7 +729,7 @@
         selectedRoute?.name || gettext("Navigation mode");
 
       routeBar.style.backgroundColor =
-        selectedRoute?.color || "#084c61";
+        selectedRoute?.color || "#063f51";
 
       navigationOptions.appendChild(routeBar);
 
@@ -774,7 +774,7 @@
 
       navigationUi.hidden = true;
       mapIntro.hidden = false;
-      routeGlossary.hidden = false;
+      // routeGlossary.hidden = true;
 
       if (tabBar) {
         tabBar.hidden = false;

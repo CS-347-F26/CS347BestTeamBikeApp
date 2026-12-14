@@ -53,7 +53,7 @@ body.navigation-mode {
   min-height: 5rem;
   background: var(--color-primary);
   color: #fff;
-  box-shadow: 0 0.25rem 0.75rem rgb(8 76 97 / 0.25);
+  box-shadow: 0 0.25rem 0.75rem rgb(6 63 81 / 0.25);
 }
 
 #navigation-options .navigation-instruction {
@@ -100,6 +100,9 @@ body.navigation-mode {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
   background: rgb(8 76 97 / 0.94);
   color: #fff;
+  text-align: center;
+  font-weight: 700;
+  box-shadow: 0 0.25rem 0.75rem rgb(6 63 81 / 0.25);
   pointer-events: auto;
   box-shadow: 0 -0.25rem 0.75rem rgb(8 76 97 / 0.25);
 }
@@ -131,7 +134,7 @@ body.navigation-mode {
   background: #fff;
   color: var(--color-primary);
   font-weight: 700;
-  box-shadow: 0 0.25rem 0.75rem rgb(8 76 97 / 0.25);
+  box-shadow: 0 0.25rem 0.75rem rgb(6 63 81 / 0.25);
   pointer-events: auto;
 }
 
@@ -147,13 +150,13 @@ body.navigation-mode {
   background: #fff;
   color: var(--color-primary);
   font-weight: 700;
-  box-shadow: 0 0.25rem 0.75rem rgb(8 76 97 / 0.25);
+  box-shadow: 0 0.25rem 0.75rem rgb(6 63 81 / 0.25);
   pointer-events: auto;
 }
 
 #wake-lock-toggle:focus-visible {
-  outline: 3px solid var(--color-accent);
-  outline-offset: -3px;
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 #wake-lock-toggle:disabled {
@@ -171,7 +174,7 @@ body.navigation-mode {
   padding: 0.5rem 0.75rem;
   background: var(--color-primary);
   color: #fff;
-  box-shadow: 0 0.25rem 0.75rem rgb(8 76 97 / 0.25);
+  box-shadow: 0 0.25rem 0.75rem rgb(6 63 81 / 0.25);
   pointer-events: none;
 }
 
@@ -189,13 +192,13 @@ body.navigation-mode {
   color: var(--color-primary);
   font-size: 1.25rem;
   line-height: 1;
-  box-shadow: 0 0.25rem 0.75rem rgb(8 76 97 / 0.25);
+  box-shadow: 0 0.25rem 0.75rem rgb(6 63 81 / 0.25);
   pointer-events: auto;
 }
 
 #voice-guidance-toggle:focus-visible {
-  outline: 3px solid var(--color-accent);
-  outline-offset: -3px;
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 #voice-guidance-toggle:disabled {
@@ -213,7 +216,7 @@ body.navigation-mode {
   padding: 0.5rem 0.75rem;
   background: var(--color-primary);
   color: #fff;
-  box-shadow: 0 0.25rem 0.75rem rgb(8 76 97 / 0.25);
+  box-shadow: 0 0.25rem 0.75rem rgb(6 63 81 / 0.25);
   pointer-events: none;
 }
 
@@ -225,7 +228,7 @@ body.navigation-mode {
   background: var(--color-light-teal);
   box-shadow:
     0 0 0 3px rgb(86 163 166 / 0.35),
-    0 0.25rem 0.5rem rgb(8 76 97 / 0.35);
+    0 0.25rem 0.5rem rgb(6 63 81 / 0.35);
 }
 
 #bike-map {
@@ -249,7 +252,7 @@ body.navigation-mode {
   color: var(--color-primary);
   text-align: center;
   font-size: 1.1rem;
-  box-shadow: 0 0.25rem 0.75rem rgb(8 76 97 / 0.25);
+  box-shadow: 0 0.25rem 0.75rem rgb(6 63 81 / 0.25);
 }
 
 .maplibregl-popup-tip {
@@ -301,7 +304,7 @@ body.navigation-mode {
 }
 
 .maplibregl-popup-content button:focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -332,6 +335,11 @@ body.navigation-mode {
   gap: 0.5rem;
 }
 
+
+/* Changing map links for accessibility */
+.map-attribution a {
+  color: black;
+}
 /* Wider screens get a taller map. */
 @media (min-width: 36rem) {
   #bike-map {
@@ -339,3 +347,5 @@ body.navigation-mode {
     min-height: 360px;
   }
 }
+
+

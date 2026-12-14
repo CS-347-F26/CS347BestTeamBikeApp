@@ -12,7 +12,12 @@ from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
 from .models import FEEDBACK_TEXT_MAX_LENGTH, RouteFeedback, User
-from .route_import import SUPPORTED_COLORS, RouteImportError, parse_route_file
+from .route_import import (
+    COLOR_HEX,
+    RouteImportError,
+    color_hex,
+    parse_route_file,
+)
 
 
 class SignUpForm(UserCreationForm):
@@ -182,6 +187,28 @@ class RouteFeedbackForm(forms.ModelForm):
             attrs["aria-describedby"] = "text-error text-help"
 
 
+def color_choices(blank_label):
+    """Dropdown choices for a route color: the blank choice, then each
+    supported color with its hex code, e.g. "Red — #FF0000" (claim I60,
+    issue #48)."""
+    return [("", blank_label)] + [
+        (color, f"{color.title()} — {hex_code}")
+        for color, hex_code in COLOR_HEX.items()
+    ]
+
+
+class ColorSelect(forms.Select):
+    """A <select> whose color options carry data-hex="#FF0000", so
+    color-swatch.js can show the chosen color next to the dropdown."""
+
+    def create_option(self, name, value, *args, **kwargs):
+        option = super().create_option(name, value, *args, **kwargs)
+        hex_code = color_hex(str(value))
+        if hex_code:
+            option["attrs"]["data-hex"] = hex_code
+        return option
+
+
 class RouteImportForm(forms.Form):
     """Upload a route drawn in geojson.io (or in the team's waypoints.json
     format). clean() parses the file; the view saves what it finds in
@@ -209,10 +236,14 @@ class RouteImportForm(forms.Form):
     color = forms.ChoiceField(
         label=_("Color"),
         required=False,
-        choices=[("", _("Use the file's color"))]
-        + [(color, color.title()) for color in SUPPORTED_COLORS],
-        help_text=_("Overrides the file's color when provided."),
-        widget=forms.Select(attrs={"class": "form-select"}),
+        choices=color_choices(_("Use the file's color")),
+        help_text=_(
+            "Overrides the file's color when provided. In the file, a color "
+            "can be a name (red) or its hex code (#FF0000)."
+        ),
+        widget=ColorSelect(
+            attrs={"class": "form-select", "data-color-swatch": "color-swatch"}
+        ),
     )
 
     def clean_file(self):
@@ -244,9 +275,9 @@ class RouteImportForm(forms.Form):
             self.fields["name"].help_text = gettext(
                 "Leave blank to keep the file's or current name."
             )
-            self.fields["color"].choices = [
-                ("", gettext("Use the file's or current color"))
-            ] + [(color, color.title()) for color in SUPPORTED_COLORS]
+            self.fields["color"].choices = color_choices(
+                gettext("Use the file's or current color")
+            )
 
     def clean(self):
         """Parse once all fields are available to apply overrides and defaults."""
