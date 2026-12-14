@@ -37,7 +37,14 @@ from .push import (
     send_explore_reminders,
     send_ride_feedback_reminders,
 )
-from .route_import import RouteImportError, parse_route_file
+from .route_import import (
+    COLOR_HEX,
+    SUPPORTED_COLORS,
+    RouteImportError,
+    color_from_hex,
+    color_hex,
+    parse_route_file,
+)
 from django.core.files.uploadedfile import SimpleUploadedFile
 
 
@@ -1747,6 +1754,52 @@ class RouteMetadataTests(TestCase):
             nested_subroute.full_clean()
 
 
+class RouteColorTests(TestCase):
+    """Each supported route color has one hex code (claim I60, issue #48)."""
+
+    def test_every_color_has_a_hex_code_and_css_class(self):
+        css = (
+            Path(__file__).resolve().parent / "static/catalog/css/main.css"
+        ).read_text(encoding="utf-8")
+        self.assertEqual(SUPPORTED_COLORS, list(COLOR_HEX))
+        self.assertEqual(len(set(COLOR_HEX.values())), len(COLOR_HEX))
+        for name, hex_code in COLOR_HEX.items():
+            with self.subTest(color=name):
+                self.assertRegex(hex_code, r"^#[0-9A-F]{6}$")
+                self.assertIn(f".route-color--{name} ", css)
+
+    def test_hex_codes_match_the_map(self):
+        # The map draws lines with CSS named colors, so these must match.
+        self.assertEqual(COLOR_HEX["red"], "#FF0000")
+        self.assertEqual(COLOR_HEX["green"], "#008000")
+        self.assertEqual(COLOR_HEX["indigo"], "#4B0082")
+
+    def test_color_hex_looks_up_names(self):
+        self.assertEqual(color_hex("red"), "#FF0000")
+        self.assertEqual(color_hex(" Blue "), "#0000FF")
+        self.assertEqual(color_hex("teal"), "")
+        self.assertEqual(color_hex(""), "")
+        self.assertEqual(color_hex(None), "")
+
+    def test_color_from_hex_finds_the_name(self):
+        for value in ("#FF0000", "#ff0000", "ff0000", " #Ff0000 "):
+            with self.subTest(value=value):
+                self.assertEqual(color_from_hex(value), "red")
+        for value in ("#123456", "#F00", "red", "", None):
+            with self.subTest(value=value):
+                self.assertEqual(color_from_hex(value), "")
+
+    def test_round_trip_for_every_color(self):
+        for name in SUPPORTED_COLORS:
+            with self.subTest(color=name):
+                self.assertEqual(color_from_hex(color_hex(name)), name)
+
+    def test_official_routes_use_supported_colors(self):
+        colors = {color.lower() for color in Route.objects.values_list("color", flat=True)}
+        self.assertTrue(colors)
+        self.assertLessEqual(colors, set(SUPPORTED_COLORS))
+
+
 class RouteImportTests(TestCase):
     """Riders upload a GeoJSON file (geojson.io or the team's waypoints.json
     format) at /routes/import/ to add user-made routes."""
@@ -1832,6 +1885,46 @@ class RouteImportTests(TestCase):
         return Route.objects.exclude(pk__in=self.before)
 
     # --- parser ----------------------------------------------------------
+
+    # --- color dropdown (claim I60, issue #48) ------------------------------
+
+    def test_color_dropdown_shows_hex_codes(self):
+        html = self.client.get(reverse("route-import")).content.decode()
+        self.assertIn('<option value="" selected>Use the file&#x27;s color</option>', html)
+        for name, hex_code in COLOR_HEX.items():
+            with self.subTest(color=name):
+                self.assertIn(
+                    f'<option value="{name}" data-hex="{hex_code}">'
+                    f"{name.title()} — {hex_code}</option>",
+                    html,
+                )
+
+    def test_color_dropdown_has_swatch_and_script(self):
+        html = self.client.get(reverse("route-import")).content.decode()
+        self.assertIn('data-color-swatch="color-swatch"', html)
+        self.assertIn(
+            '<span id="color-swatch" class="color-swatch" aria-hidden="true" hidden>',
+            html,
+        )
+        self.assertIn("catalog/js/color-swatch.js", html)
+
+    def test_edit_form_color_dropdown_shows_hex_codes(self):
+        self.upload(self.GEOJSON_IO)
+        route = self.new_routes().get()
+        html = self.client.get(reverse("route-edit", args=[route.pk])).content.decode()
+        self.assertIn("Use the file&#x27;s or current color", html)
+        self.assertIn(
+            '<option value="blue" data-hex="#0000FF">Blue — #0000FF</option>', html
+        )
+        self.assertIn('id="color-swatch"', html)
+
+    def test_picked_color_is_kept_after_an_error(self):
+        response = self.upload(b"not json", color="green")
+        html = response.content.decode()
+        self.assertIn(
+            '<option value="green" selected data-hex="#008000">Green — #008000</option>',
+            html,
+        )
 
     def test_parse_multilinestring_is_joined(self):
         result = parse_route_file(

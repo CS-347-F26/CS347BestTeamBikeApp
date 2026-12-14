@@ -29,20 +29,43 @@ from django.utils.translation import gettext, ngettext
 
 from .models import Route, RouteWaypoint, Waypoint
 
-# Colors that have a `.route-color--<color>` class at the end of main.css.
-# Add a color here when you add its CSS class.
-SUPPORTED_COLORS = [
-    "red",
-    "yellow",
-    "black",
-    "purple",
-    "blue",
-    "green",
-    "orange",
-    "pink",
-    "maroon",
-    "indigo",
-]
+# The route colors the app supports, with each one's hex code (claim I60,
+# GitHub issue #48). Routes store the name ("red"); the hex code is what the
+# import form shows next to it and what import/export files may carry.
+# The hex codes are the CSS named colors, which is how the map draws each
+# line (MapLibre's "to-color" in map.html), so they match what riders see.
+# Each color also needs a `.route-color--<color>` class at the end of
+# main.css: add both when you add a color.
+COLOR_HEX = {
+    "red": "#FF0000",
+    "yellow": "#FFFF00",
+    "black": "#000000",
+    "purple": "#800080",
+    "blue": "#0000FF",
+    "green": "#008000",
+    "orange": "#FFA500",
+    "pink": "#FFC0CB",
+    "maroon": "#800000",
+    "indigo": "#4B0082",
+}
+SUPPORTED_COLORS = list(COLOR_HEX)
+_COLOR_BY_HEX = {hex_code: name for name, hex_code in COLOR_HEX.items()}
+
+
+def color_hex(color):
+    """The hex code of a supported color name ("Red" -> "#FF0000"), or ""."""
+    return COLOR_HEX.get((color or "").strip().lower(), "")
+
+
+def color_from_hex(value):
+    """The supported color name for a hex code ("#ff0000" -> "red"), or "".
+
+    Case doesn't matter and the "#" is optional. Only the exact hex codes in
+    COLOR_HEX match; any other color gives ""."""
+    value = (value or "").strip().upper()
+    if value and not value.startswith("#"):
+        value = "#" + value
+    return _COLOR_BY_HEX.get(value, "")
 
 LINE_TYPES = {"LineString", "MultiLineString", "MainRoute", "SubRoute"}
 
