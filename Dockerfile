@@ -13,6 +13,11 @@ COPY webapp_files/ ./
 
 RUN SECRET_KEY=build-placeholder python manage.py collectstatic --noinput
 
+# Log files go here when the deployment's .env sets LOG_HANDLERS=console,file
+# and LOG_FILE=/app/logs/app.log (claim I180). Mount it as a volume
+# (./logs:/app/logs) so the file survives rebuilds; see .env.example.
+RUN mkdir -p /app/logs
+
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz/', timeout=4)"
 
