@@ -137,8 +137,12 @@
         {% blocktranslate trimmed %}
         Files can be up to 1 MB. Route lines need at least two valid points,
         written in GeoJSON order (longitude, latitude), and must stay within
-        {{ area_name }}. Supported route colors are red,
-        yellow, black, purple, blue, green, orange, pink, maroon, and indigo.
+        {{ area_name }}. Supported route colors and their hex codes are
+        red (#FF0000), yellow (#FFFF00), black (#000000), purple (#800080),
+        blue (#0000FF), green (#008000), orange (#FFA500), pink (#FFC0CB),
+        maroon (#800000), and indigo (#4B0082). In the file, a color can be
+        written as its name or its hex code; the import form's Color menu
+        shows each color with its hex code.
         The importer accepts GeoJSON line features and the project's
         waypoints.json format; non-line features such as points and polygons
         are skipped. A file with multiple line features can import multiple
@@ -159,8 +163,9 @@
         You can export any route visible to you. The browser saves a .json
         file containing the route as GeoJSON data. The app does not display
         the raw JSON or provide a copy button; to copy it, open the downloaded
-        file in a text editor. You can upload the file again or open it in
-        geojson.io.
+        file in a text editor. The file includes the route's color name and its
+        hex code, so geojson.io draws the line in the same color. You can
+        upload the file again or open it in geojson.io.
         {% endblocktranslate %}
       </p>
 

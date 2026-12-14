@@ -1794,6 +1794,13 @@ class RouteColorTests(TestCase):
             with self.subTest(color=name):
                 self.assertEqual(color_from_hex(color_hex(name)), name)
 
+    def test_help_page_lists_every_hex_code(self):
+        # The help page lists the colors by hand; keep it in step with COLOR_HEX.
+        html = self.client.get(reverse("help")).content.decode()
+        for name, hex_code in COLOR_HEX.items():
+            with self.subTest(color=name):
+                self.assertIn(f"{name} ({hex_code})", html)
+
     def test_official_routes_use_supported_colors(self):
         colors = {color.lower() for color in Route.objects.values_list("color", flat=True)}
         self.assertTrue(colors)
@@ -1973,6 +1980,96 @@ class RouteImportTests(TestCase):
             with self.subTest(label), self.assertRaises(RouteImportError):
                 parse_route_file(data)
 
+    # --- hex colors (claim I60, issue #48) -----------------------------------
+
+    def parse_color(self, properties, **kwargs):
+        data = {
+            "type": "Feature",
+            "properties": properties,
+            "geometry": {
+                "type": "LineString",
+                "coordinates": [[-78.1, 38.1], [-78.2, 38.2]],
+            },
+        }
+        return parse_route_file(data, **kwargs).routes[0].color
+
+    def test_color_can_be_a_hex_code(self):
+        for value in ("#FF0000", "#ff0000", "ff0000", "Red", "red"):
+            with self.subTest(value=value):
+                self.assertEqual(self.parse_color({"color": value}), "red")
+
+    def test_color_hex_and_stroke_are_used_when_color_is_missing(self):
+        self.assertEqual(self.parse_color({"color_hex": "#008000"}), "green")
+        self.assertEqual(self.parse_color({"stroke": "#4b0082"}), "indigo")
+        # color_hex comes before stroke.
+        self.assertEqual(
+            self.parse_color({"color_hex": "#008000", "stroke": "#4B0082"}), "green"
+        )
+
+    def test_color_wins_over_color_hex_and_stroke(self):
+        self.assertEqual(
+            self.parse_color(
+                {"color": "blue", "color_hex": "#008000", "stroke": "#FF0000"}
+            ),
+            "blue",
+        )
+
+    def test_form_color_wins_over_every_file_color(self):
+        self.assertEqual(
+            self.parse_color(
+                {"color": "#0000FF", "color_hex": "#0000FF", "stroke": "#0000FF"},
+                override_color="purple",
+            ),
+            "purple",
+        )
+
+    def test_unsupported_hex_color_is_an_error_listing_hex_codes(self):
+        for properties in ({"color": "#123456"}, {"color_hex": "#123456"}):
+            with self.subTest(properties=properties):
+                with self.assertRaises(RouteImportError) as caught:
+                    self.parse_color(properties)
+                message = str(caught.exception)
+                self.assertIn("“#123456”", message)
+                self.assertIn("red (#FF0000)", message)
+                self.assertIn("indigo (#4B0082)", message)
+
+    def test_geojson_io_default_gray_stroke_falls_back(self):
+        # geojson.io gives every line stroke #555555: not an error, the
+        # form's color (or the route's current one) is used instead.
+        self.assertEqual(
+            self.parse_color({"stroke": "#555555"}, default_color="orange"), "orange"
+        )
+        with self.assertRaises(RouteImportError):
+            self.parse_color({"stroke": "#555555"})
+
+    def test_upload_with_only_a_hex_color(self):
+        data = json.loads(json.dumps(self.GEOJSON_IO))
+        data["features"][0]["properties"] = {"name": "Hex Loop", "stroke": "#FFA500"}
+        self.upload(data)
+        route = self.new_routes().get()
+        self.assertEqual((route.name, route.color), ("Hex Loop", "orange"))
+
+    def test_form_name_overrides_every_name_in_the_file(self):
+        self.upload(self.TEAM_FORMAT, name="My Commute")
+        # Several routes in one file get the form's name, numbered.
+        names = set(self.new_routes().values_list("name", flat=True))
+        self.assertEqual(names, {"My Commute 1", "My Commute 2"})
+
+    def test_exported_file_with_every_color_imports_again(self):
+        self.upload(self.GEOJSON_IO)
+        route = self.new_routes().get()
+        self.before.add(route.pk)
+        for name in COLOR_HEX:
+            with self.subTest(color=name):
+                Route.objects.filter(pk=route.pk).update(color=name)
+                exported = self.client.get(
+                    reverse("route-export", args=[route.pk])
+                ).content
+                self.upload(exported)
+                copy = self.new_routes().get()
+                self.assertEqual(copy.color, name)
+                self.before.add(copy.pk)
+
     # --- view ------------------------------------------------------------
 
     def test_login_required(self):
@@ -2096,6 +2193,9 @@ class RouteImportTests(TestCase):
         self.assertEqual(data["type"], "FeatureCollection")
         self.assertEqual(line["properties"]["name"], "Test Main")
         self.assertEqual(line["properties"]["color"], "green")
+        self.assertEqual(line["properties"]["color_hex"], "#008000")
+        # geojson.io draws the line with "stroke".
+        self.assertEqual(line["properties"]["stroke"], "#008000")
         self.assertEqual(
             line["geometry"],
             {"type": "LineString", "coordinates": [[-78.80, 38.40], [-78.81, 38.41]]},
@@ -2291,6 +2391,21 @@ class RouteImportTests(TestCase):
         copy = self.new_routes().get()
         self.assertEqual((copy.name, copy.color), ("Campus Loop", "blue"))
         self.assertEqual(copy.route_waypoints.count(), 3)
+
+    def test_export_hex_matches_every_color(self):
+        self.upload(self.GEOJSON_IO)
+        route = self.new_routes().get()
+        for name, hex_code in COLOR_HEX.items():
+            with self.subTest(color=name):
+                # Stored names may be capitalized (e.g. "Green" in waypoints.json).
+                Route.objects.filter(pk=route.pk).update(color=name.title())
+                data = json.loads(
+                    self.client.get(reverse("route-export", args=[route.pk])).content
+                )
+                properties = data["features"][0]["properties"]
+                self.assertEqual(properties["color"], name)
+                self.assertEqual(properties["color_hex"], hex_code)
+                self.assertEqual(properties["stroke"], hex_code)
 
     def test_bad_file_shows_error_and_saves_nothing(self):
         empty = json.dumps({"type": "FeatureCollection", "features": []}).encode()

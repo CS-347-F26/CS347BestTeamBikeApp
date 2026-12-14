@@ -6,7 +6,8 @@ Two file shapes are accepted:
    FeatureCollection (or a single Feature / bare geometry) whose lines are
    LineString or MultiLineString. The route's name and color come from the
    feature's `properties.name` and `properties.color`, unless the import
-   form explicitly overrides them.
+   form explicitly overrides them. A color can be a name ("red") or its hex
+   code ("#FF0000"); see read_color() for where else a color can come from.
 
 2. The team's own format, used by waypoints.json: a list of
    {"type": "PredefinedRoute", "features": [...]} groups (or one group).
@@ -130,15 +131,8 @@ def parse_route_file(
         if bounds is not None:
             _check_in_area(points, bounds, area_name, where)
 
-        color = (
-            override_color
-            or _first_text(feature.get("color"), properties.get("color")).lower()
-        )
-        if not color:
-            # geojson.io's style editor saves a hex "stroke"; we only know
-            # named colors, so a hex value falls back to the form's choice.
-            stroke = _first_text(properties.get("stroke")).lower()
-            color = stroke if stroke in SUPPORTED_COLORS else default_color
+        color = override_color or read_color(feature, properties, where)
+        color = color or default_color
         if not color:
             raise RouteImportError(
                 gettext(
@@ -148,17 +142,7 @@ def parse_route_file(
                 % {"where": where}
             )
         if color not in SUPPORTED_COLORS:
-            raise RouteImportError(
-                gettext(
-                    "%(where)s uses the color “%(color)s”, which the app doesn't "
-                    "support. Use one of: %(colors)s."
-                )
-                % {
-                    "where": where,
-                    "color": color,
-                    "colors": ", ".join(SUPPORTED_COLORS),
-                }
-            )
+            _unsupported_color(where, color)
 
         name = override_name or _first_text(feature.get("name"), properties.get("name"))
         if not name and geometry_type in {"MainRoute", "SubRoute"}:
@@ -430,6 +414,51 @@ def _delete_unused_waypoints(waypoint_ids):
     Waypoint.objects.filter(pk__in=waypoint_ids, route_waypoints__isnull=True).delete()
 
 
+def resolve_color(value):
+    """A supported color name for a name ("Red") or hex code ("#ff0000"),
+    or "" when it isn't one of the app's colors."""
+    value = (value or "").strip()
+    if value.lower() in COLOR_HEX:
+        return value.lower()
+    return color_from_hex(value)
+
+
+def read_color(feature, properties, where):
+    """The supported color a file gives one line, or "" if it gives none.
+
+    Looked for in this order (claim I60, issue #48):
+    1. "color" (top level or in properties): a name or a hex code.
+    2. "color_hex" (written by our export): a hex code.
+    3. "stroke": geojson.io's own line color, a hex code.
+    A "color" or "color_hex" the app doesn't support is an error. "stroke"
+    is only used when it matches one of our colors, because geojson.io
+    gives every line a gray stroke (#555555) by default."""
+    for value in (
+        _first_text(feature.get("color"), properties.get("color")),
+        _first_text(feature.get("color_hex"), properties.get("color_hex")),
+    ):
+        if value:
+            return resolve_color(value) or _unsupported_color(where, value)
+    return resolve_color(_first_text(properties.get("stroke")))
+
+
+def _unsupported_color(where, color):
+    raise RouteImportError(
+        gettext(
+            "%(where)s uses the color “%(color)s”, which the app doesn't "
+            "support. Use one of: %(colors)s."
+        )
+        % {
+            "where": where,
+            "color": color,
+            # e.g. "red (#FF0000), yellow (#FFFF00), ..."
+            "colors": ", ".join(
+                f"{name} ({hex_code})" for name, hex_code in COLOR_HEX.items()
+            ),
+        }
+    )
+
+
 def _first_text(*values):
     """The first value that is a non-blank string, stripped; else ""."""
     for value in values:
@@ -446,7 +475,10 @@ def route_to_geojson(route):
     geojson.io, and parse_route_file can import it again).
 
     The first feature is the route's line, with its name and color in
-    `properties`. Each named waypoint is added as a Point feature so its
+    `properties`: "color" is the name ("red"), "color_hex" its hex code
+    ("#FF0000", claim I60 / issue #48), and "stroke" the same hex code,
+    which is the property geojson.io uses to draw the line in that color.
+    Each named waypoint is added as a Point feature so its
     name shows up in geojson.io; importing skips points, so they don't
     change the route."""
     route_waypoints = route.route_waypoints.select_related("waypoint")
@@ -457,6 +489,8 @@ def route_to_geojson(route):
             "properties": {
                 "name": route.name,
                 "color": route.color.lower(),
+                "color_hex": color_hex(route.color),
+                "stroke": color_hex(route.color),
                 "route_type": route.route_type,
                 "parent_route": (
                     route.parent_route.name if route.parent_route_id else None

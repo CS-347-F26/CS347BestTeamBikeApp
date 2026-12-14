@@ -237,7 +237,10 @@ class RouteImportForm(forms.Form):
         label=_("Color"),
         required=False,
         choices=color_choices(_("Use the file's color")),
-        help_text=_("Overrides the file's color when provided."),
+        help_text=_(
+            "Overrides the file's color when provided. In the file, a color "
+            "can be a name (red) or its hex code (#FF0000)."
+        ),
         widget=ColorSelect(
             attrs={"class": "form-select", "data-color-swatch": "color-swatch"}
         ),
