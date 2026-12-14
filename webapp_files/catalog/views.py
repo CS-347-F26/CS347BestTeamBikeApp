@@ -596,7 +596,7 @@ def profile_delete(request):
             username=username,
         )
         messages.success(request, gettext("Your account was deleted."))
-        return redirect("index")
+        return redirect("landing")
     return render(request, "profile_confirm_delete.html")
 
 

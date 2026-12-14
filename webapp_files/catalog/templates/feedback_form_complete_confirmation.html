@@ -9,7 +9,7 @@
   <p>{% translate "Your feedback has been submitted successfully." %}</p>
 
   <a href="{{ route.get_absolute_url }}">{% blocktranslate trimmed with route_name=route.name %}Back to {{ route_name }}{% endblocktranslate %}</a>
-  <a href="{% url 'index' %}">{% translate "Return Home" %}</a>
+  <a href="{% url 'landing' %}">{% translate "Return Home" %}</a>
   <a href="{% url 'feedback-route-selection' %}">
     {% translate "Give Feedback on Another Route" %}
   </a>

@@ -707,7 +707,7 @@ class ProfileDeleteTests(TestCase):
         self.client.login(username="rider", password="test-pass-123")
         user_id = self.user.pk
         response = self.client.post(self.url)
-        self.assertRedirects(response, reverse("index"), fetch_redirect_response=False)
+        self.assertRedirects(response, reverse("landing"), fetch_redirect_response=False)
         self.assertFalse(User.objects.filter(username="rider").exists())
         self.assertNotIn("_auth_user_id", self.client.session)
         event = AuditEvent.objects.get(
@@ -732,7 +732,7 @@ class LoginLogoutTests(TestCase):
         response = self.client.post(
             reverse("login"), {"username": "rider", "password": "test-pass-123"}
         )
-        self.assertRedirects(response, reverse("index"), fetch_redirect_response=False)
+        self.assertRedirects(response, reverse("landing"), fetch_redirect_response=False)
         self.assertIn("_auth_user_id", self.client.session)
 
     def test_login_with_wrong_password_fails(self):
@@ -768,9 +768,9 @@ class LoginLogoutTests(TestCase):
     def test_logout_via_post_ends_session(self):
         self.client.login(username="rider", password="test-pass-123")
         response = self.client.post(reverse("logout"))
-        self.assertRedirects(response, reverse("index"), fetch_redirect_response=False)
+        self.assertRedirects(response, reverse("landing"), fetch_redirect_response=False)
         self.assertNotIn("_auth_user_id", self.client.session)
-        self.assertContains(self.client.get(reverse("index")), "Log in")
+        self.assertContains(self.client.get(reverse("landing")), "Log in")
 
     def test_profile_has_logout_form(self):
         """The profile's Account card has its own Log out button (a POST form)."""

@@ -201,9 +201,10 @@ LOGGING = build_logging(
     base_dir=BASE_DIR,
 )
 
-# Where to send riders after logging in or out (URL names, see catalog/urls.py)
-LOGIN_REDIRECT_URL = "index"
-LOGOUT_REDIRECT_URL = "index"
+# Where to send riders after logging in or out: the landing page at / (the
+# old /home/ page is no longer used; URL names, see biketransit/urls.py)
+LOGIN_REDIRECT_URL = "landing"
+LOGOUT_REDIRECT_URL = "landing"
 
 
 # Email
