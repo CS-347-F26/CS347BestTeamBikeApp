@@ -661,13 +661,18 @@ class LoggingConfigTests(TestCase):
 
     def test_text_format_is_one_plain_line(self):
         record = logging.LogRecord(
-            "catalog.auth", logging.INFO, __file__, 1,
-            'user "rider" logged in via login form', None, None,
+            "catalog.auth",
+            logging.INFO,
+            __file__,
+            1,
+            'user "rider" logged in via login form',
+            None,
+            None,
         )
         line = TextFormatter().format(record)
         self.assertRegex(
             line,
-            r'^\d\d:\d\d:\d\d INFO    catalog\.auth: '
+            r"^\d\d:\d\d:\d\d INFO    catalog\.auth: "
             r'user "rider" logged in via login form$',
         )
 
@@ -714,7 +719,9 @@ class ProfileDeleteTests(TestCase):
         self.client.login(username="rider", password="test-pass-123")
         user_id = self.user.pk
         response = self.client.post(self.url)
-        self.assertRedirects(response, reverse("landing"), fetch_redirect_response=False)
+        self.assertRedirects(
+            response, reverse("landing"), fetch_redirect_response=False
+        )
         self.assertFalse(User.objects.filter(username="rider").exists())
         self.assertNotIn("_auth_user_id", self.client.session)
         event = AuditEvent.objects.get(
@@ -739,7 +746,9 @@ class LoginLogoutTests(TestCase):
         response = self.client.post(
             reverse("login"), {"username": "rider", "password": "test-pass-123"}
         )
-        self.assertRedirects(response, reverse("landing"), fetch_redirect_response=False)
+        self.assertRedirects(
+            response, reverse("landing"), fetch_redirect_response=False
+        )
         self.assertIn("_auth_user_id", self.client.session)
 
     def test_login_with_wrong_password_fails(self):
@@ -775,7 +784,9 @@ class LoginLogoutTests(TestCase):
     def test_logout_via_post_ends_session(self):
         self.client.login(username="rider", password="test-pass-123")
         response = self.client.post(reverse("logout"))
-        self.assertRedirects(response, reverse("landing"), fetch_redirect_response=False)
+        self.assertRedirects(
+            response, reverse("landing"), fetch_redirect_response=False
+        )
         self.assertNotIn("_auth_user_id", self.client.session)
         self.assertContains(self.client.get(reverse("landing")), "Log in")
 
@@ -1004,13 +1015,18 @@ class ActionLoggingTests(TestCase):
     def test_ride_and_push_subscription_are_logged(self):
         with self.assertLogs("catalog.actions", level="INFO") as captured:
             self.client.post(reverse("route-rides", args=[self.route.pk]))
-        self.assertEqual(self._record(captured, "ride_recorded").route_id, self.route.pk)
+        self.assertEqual(
+            self._record(captured, "ride_recorded").route_id, self.route.pk
+        )
 
         subscription = {
             "endpoint": "https://push.example.com/send/secret-endpoint",
             "keys": {"p256dh": "BPublicKeyText", "auth": "authSecret"},
         }
-        for method, event in (("post", "push_subscribed"), ("delete", "push_unsubscribed")):
+        for method, event in (
+            ("post", "push_subscribed"),
+            ("delete", "push_unsubscribed"),
+        ):
             with self.subTest(event=event):
                 with self.assertLogs("catalog.actions", level="INFO") as captured:
                     getattr(self.client, method)(
@@ -1802,7 +1818,9 @@ class RouteColorTests(TestCase):
                 self.assertIn(f"{name} ({hex_code})", html)
 
     def test_official_routes_use_supported_colors(self):
-        colors = {color.lower() for color in Route.objects.values_list("color", flat=True)}
+        colors = {
+            color.lower() for color in Route.objects.values_list("color", flat=True)
+        }
         self.assertTrue(colors)
         self.assertLessEqual(colors, set(SUPPORTED_COLORS))
 
@@ -1897,7 +1915,9 @@ class RouteImportTests(TestCase):
 
     def test_color_dropdown_shows_hex_codes(self):
         html = self.client.get(reverse("route-import")).content.decode()
-        self.assertIn('<option value="" selected>Use the file&#x27;s color</option>', html)
+        self.assertIn(
+            '<option value="" selected>Use the file&#x27;s color</option>', html
+        )
         for name, hex_code in COLOR_HEX.items():
             with self.subTest(color=name):
                 self.assertIn(

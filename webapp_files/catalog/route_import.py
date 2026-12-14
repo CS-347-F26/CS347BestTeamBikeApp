@@ -68,6 +68,7 @@ def color_from_hex(value):
         value = "#" + value
     return _COLOR_BY_HEX.get(value, "")
 
+
 LINE_TYPES = {"LineString", "MultiLineString", "MainRoute", "SubRoute"}
 
 

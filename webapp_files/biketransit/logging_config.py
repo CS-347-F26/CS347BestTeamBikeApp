@@ -35,8 +35,13 @@ FORMATTERS = {
 }
 
 
-def build_logging(handlers=("console",), log_file="logs/app.log", fmt="json",
-                  level="INFO", base_dir=None):
+def build_logging(
+    handlers=("console",),
+    log_file="logs/app.log",
+    fmt="json",
+    level="INFO",
+    base_dir=None,
+):
     """Return a dict for Django's LOGGING setting."""
     handlers = [name.strip().lower() for name in handlers if name.strip()]
     unknown = [name for name in handlers if name not in HANDLERS]

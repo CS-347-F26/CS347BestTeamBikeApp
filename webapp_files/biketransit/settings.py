@@ -49,7 +49,7 @@ DATABASES = {
 
 if DATABASES["default"]["ENGINE"] == "django.db.backends.sqlite3":
     DATABASES["default"]["TEST"] = {"NAME": BASE_DIR / "test_db.sqlite3"}
-    
+
 # Each deployment sets its own hostname and corresponding trusted origin.
 ALLOWED_HOSTS = env.list(
     "ALLOWED_HOSTS",
