@@ -37,3 +37,19 @@ class JSONFormatter(logging.Formatter):
         if record.exc_info:
             data["exception"] = self.formatException(record.exc_info)
         return json.dumps(data, ensure_ascii=False, default=str)
+
+
+class TextFormatter(logging.Formatter):
+    """One plain line per log, easier to read in a terminal while developing
+    (LOG_FORMAT=text):
+
+        19:28:34 INFO    catalog.auth: user "rider" logged in via login form
+
+    The message already says what happened; the extra fields are only in the
+    JSON format. Errors still get their traceback underneath."""
+
+    def __init__(self):
+        super().__init__(
+            fmt="%(asctime)s %(levelname)-7s %(name)s: %(message)s",
+            datefmt="%H:%M:%S",
+        )

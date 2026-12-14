@@ -1,5 +1,7 @@
 import json
 import logging
+import logging.config
+import tempfile
 from datetime import timedelta
 from io import StringIO
 from pathlib import Path
@@ -26,7 +28,10 @@ from .models import (
     VapidKeyPair,
     Waypoint,
 )
-from .log_formatters import JSONFormatter
+from .log_formatters import JSONFormatter, TextFormatter
+from biketransit.logging_config import build_logging
+from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from .push import (
     get_vapid_keys,
     send_explore_reminders,
@@ -583,6 +588,81 @@ class RouteLoggingTests(TestCase):
             any(record.route_id == self.route.pk for record in loaded_routes)
         )
         self.assertTrue(all(record.source == "map" for record in loaded_routes))
+
+
+class LoggingConfigTests(TestCase):
+    """build_logging() turns LOG_HANDLERS / LOG_FILE / LOG_FORMAT into Django's
+    LOGGING setting (I180)."""
+
+    def test_default_is_console_json(self):
+        config = build_logging()
+        self.assertEqual(config["root"]["handlers"], ["console"])
+        self.assertEqual(config["handlers"]["console"]["formatter"], "json")
+        self.assertEqual(config["root"]["level"], "INFO")
+
+    def test_file_handler_is_added_and_folder_created(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = build_logging(
+                handlers=["console", "file"],
+                log_file="nested/logs/app.log",
+                base_dir=tmp,
+            )
+            self.assertEqual(config["root"]["handlers"], ["console", "file"])
+            file_handler = config["handlers"]["file"]
+            self.assertEqual(
+                file_handler["class"], "logging.handlers.WatchedFileHandler"
+            )
+            self.assertEqual(
+                file_handler["filename"], str(Path(tmp) / "nested/logs/app.log")
+            )
+            self.assertTrue((Path(tmp) / "nested/logs").is_dir())
+
+    def test_file_only_and_text_format(self):
+        config = build_logging(
+            handlers=["file"], log_file="/tmp/ignored.log", fmt="TEXT", level="debug"
+        )
+        self.assertEqual(list(config["handlers"]), ["file"])
+        self.assertEqual(config["handlers"]["file"]["formatter"], "text")
+        self.assertEqual(config["root"]["level"], "DEBUG")
+
+    def test_bad_values_are_rejected(self):
+        with self.assertRaises(ImproperlyConfigured):
+            build_logging(handlers=["consol"])
+        with self.assertRaises(ImproperlyConfigured):
+            build_logging(handlers=[])
+        with self.assertRaises(ImproperlyConfigured):
+            build_logging(fmt="xml")
+
+    def test_logs_are_written_to_the_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            logging.config.dictConfig(
+                build_logging(handlers=["file"], log_file="app.log", base_dir=tmp)
+            )
+            try:
+                logging.getLogger("catalog.auth").info(
+                    "written to file", extra={"event": "file_test"}
+                )
+            finally:
+                # Put the project's own logging back for the other tests.
+                for handler in logging.getLogger().handlers:
+                    handler.close()
+                logging.config.dictConfig(settings.LOGGING)
+            line = (Path(tmp) / "app.log").read_text(encoding="utf-8").strip()
+        payload = json.loads(line)
+        self.assertEqual(payload["message"], "written to file")
+        self.assertEqual(payload["event"], "file_test")
+
+    def test_text_format_is_one_plain_line(self):
+        record = logging.LogRecord(
+            "catalog.auth", logging.INFO, __file__, 1,
+            'user "rider" logged in via login form', None, None,
+        )
+        line = TextFormatter().format(record)
+        self.assertRegex(
+            line,
+            r'^\d\d:\d\d:\d\d INFO    catalog\.auth: '
+            r'user "rider" logged in via login form$',
+        )
 
 
 class HealthCheckTests(TestCase):
