@@ -1,4 +1,5 @@
 import json
+import logging
 from datetime import timedelta
 from io import StringIO
 from pathlib import Path
@@ -792,6 +793,156 @@ class AuthLoggingTests(TestCase):
         self.assertEqual(record.action, "-")
         self.assertEqual(record.view, "index")
         self.assertIn("GET /home/ -> 200", record.getMessage())
+
+
+class ActionLoggingTests(TestCase):
+    """What riders change is logged to catalog.actions with a named event (I180)."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(username="rider", password="test-pass-123")
+        self.route = Route.objects.create(name="Red Line", color="red")
+        self.client.login(username="rider", password="test-pass-123")
+
+    def _record(self, captured, event):
+        return next(r for r in captured.records if getattr(r, "event", None) == event)
+
+    def test_formatter_prints_any_extra_field(self):
+        with self.assertLogs("catalog.actions", level="INFO") as captured:
+            logging.getLogger("catalog.actions").info(
+                "hello", extra={"event": "test", "brand_new_field": 7}
+            )
+        payload = json.loads(JSONFormatter().format(captured.records[0]))
+        self.assertEqual(payload["brand_new_field"], 7)
+        self.assertEqual(payload["message"], "hello")
+        self.assertNotIn("args", payload)
+
+    def test_route_import_edit_and_delete_are_logged(self):
+        upload = SimpleUploadedFile(
+            "route.geojson",
+            json.dumps(RouteImportTests.GEOJSON_IO).encode(),
+            "application/geo+json",
+        )
+        with self.assertLogs("catalog.actions", level="INFO") as captured:
+            self.client.post(reverse("route-import"), {"file": upload})
+        record = self._record(captured, "route_imported")
+        self.assertEqual(record.count, 1)
+        self.assertEqual(record.skipped, 1)
+        self.assertEqual(record.user_id, self.user.pk)
+        route = Route.objects.get(pk=record.route_ids[0])
+        self.assertEqual(route.name, "Campus Loop")
+
+        upload = SimpleUploadedFile(
+            "route.geojson",
+            json.dumps(RouteImportTests.GEOJSON_IO).encode(),
+            "application/geo+json",
+        )
+        with self.assertLogs("catalog.actions", level="INFO") as captured:
+            self.client.post(reverse("route-edit", args=[route.pk]), {"file": upload})
+        self.assertEqual(self._record(captured, "route_edited").route_id, route.pk)
+
+        with self.assertLogs("catalog.request", level="INFO") as captured:
+            self.client.post(reverse("route-delete", args=[route.pk]))
+        self.assertIn(
+            f'deleted route "Campus Loop" (id {route.pk})', captured.records[0].action
+        )
+
+    def test_feedback_submit_edit_and_delete_are_logged(self):
+        with self.assertLogs("catalog.actions", level="INFO") as captured:
+            self.client.post(
+                reverse("feedback-form", args=[self.route.pk]),
+                {"comfort_rating": "4", "text": "Private words"},
+            )
+        record = self._record(captured, "feedback_submitted")
+        self.assertEqual(record.route_name, "Red Line")
+        self.assertEqual(record.comfort_rating, 4)
+        # Feedback text is never logged.
+        self.assertNotIn("Private words", JSONFormatter().format(record))
+        feedback_id = record.feedback_id
+
+        with self.assertLogs("catalog.actions", level="INFO") as captured:
+            self.client.post(
+                reverse("profile-feedback-edit", args=[feedback_id]),
+                {"comfort_rating": "2", "text": ""},
+            )
+        self.assertEqual(self._record(captured, "feedback_edited").comfort_rating, 2)
+
+        with self.assertLogs("catalog.actions", level="INFO") as captured:
+            self.client.post(reverse("profile-feedback-delete", args=[feedback_id]))
+        self.assertEqual(
+            self._record(captured, "feedback_deleted").feedback_id, feedback_id
+        )
+
+    def test_profile_edit_logs_field_names_not_values(self):
+        with self.assertLogs("catalog.actions", level="INFO") as captured:
+            self.client.post(
+                reverse("profile-edit"), {"username": "biker_24", "comfortability": 3}
+            )
+        record = self._record(captured, "profile_edited")
+        self.assertIn("username", record.changed_fields)
+        self.assertNotIn("biker_24", record.getMessage())
+
+    def test_account_delete_logs_logout_then_delete(self):
+        user_id = self.user.pk
+        with self.assertLogs("catalog.request", level="INFO") as captured:
+            self.client.post(reverse("profile-delete"))
+        self.assertEqual(
+            captured.records[0].action,
+            'user "rider" logged out; deleted account "rider"',
+        )
+        with self.assertLogs("catalog.actions", level="INFO") as captured:
+            other = User.objects.create_user(username="ana", password="test-pass-123")
+            self.client.login(username="ana", password="test-pass-123")
+            self.client.post(reverse("profile-delete"))
+        record = self._record(captured, "account_deleted")
+        self.assertEqual(record.user_id, other.pk)
+        self.assertEqual(record.username, "ana")
+        self.assertNotEqual(record.user_id, user_id)
+
+    def test_signup_is_logged_before_login(self):
+        self.client.logout()
+        with self.assertLogs("catalog.request", level="INFO") as captured:
+            self.client.post(
+                reverse("signup"),
+                {
+                    "username": "biker_24",
+                    "password1": "I_lov3-bIkIng43",
+                    "password2": "I_lov3-bIkIng43",
+                },
+            )
+        self.assertEqual(
+            captured.records[0].action,
+            'user "biker_24" signed up; user "biker_24" logged in via sign up',
+        )
+
+    def test_ride_and_push_subscription_are_logged(self):
+        with self.assertLogs("catalog.actions", level="INFO") as captured:
+            self.client.post(reverse("route-rides", args=[self.route.pk]))
+        self.assertEqual(self._record(captured, "ride_recorded").route_id, self.route.pk)
+
+        subscription = {
+            "endpoint": "https://push.example.com/send/secret-endpoint",
+            "keys": {"p256dh": "BPublicKeyText", "auth": "authSecret"},
+        }
+        for method, event in (("post", "push_subscribed"), ("delete", "push_unsubscribed")):
+            with self.subTest(event=event):
+                with self.assertLogs("catalog.actions", level="INFO") as captured:
+                    getattr(self.client, method)(
+                        reverse("push-subscriptions"),
+                        data=json.dumps(subscription),
+                        content_type="application/json",
+                    )
+                record = self._record(captured, event)
+                payload = JSONFormatter().format(record)
+                self.assertNotIn("secret-endpoint", payload)
+                self.assertNotIn("authSecret", payload)
+
+    def test_push_reminder_run_is_logged(self):
+        with self.assertLogs("catalog.push", level="DEBUG") as captured:
+            call_command("send_push_reminders", verbosity=0, stdout=StringIO())
+        record = self._record(captured, "push_reminders_sent")
+        # Nothing was due, so it's a quiet DEBUG line.
+        self.assertEqual(record.levelname, "DEBUG")
+        self.assertEqual(record.ride_reminders, 0)
 
 
 class AuthEnforcedTests(TestCase):

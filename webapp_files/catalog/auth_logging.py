@@ -3,7 +3,7 @@
 Django sends a signal for each of these whichever page did it, so one set of
 handlers covers the login page, the admin login and the automatic login after
 signing up. Each handler writes a line to the "catalog.auth" logger and leaves
-a short note on the request (request.log_action), which RequestLoggingMiddleware
+a short note on the request (add_log_note), which RequestLoggingMiddleware
 adds to that request's log message.
 
 Log messages stay in English (no gettext) so logs read the same in every
@@ -20,6 +20,8 @@ from django.contrib.auth.signals import (
 )
 from django.dispatch import receiver
 from django.urls import NoReverseMatch, reverse
+
+from .request_logging import add_log_note
 
 logger = logging.getLogger("catalog.auth")
 
@@ -49,17 +51,12 @@ def login_method(request):
     return "other"
 
 
-def _note(request, action):
-    if request is not None:
-        request.log_action = action
-
-
 @receiver(user_logged_in)
 def log_login(sender, request, user, **kwargs):
     method = login_method(request)
     label = METHOD_LABELS.get(method, method)
     action = f'user "{user.get_username()}" logged in via {label}'
-    _note(request, action)
+    add_log_note(request, action)
     logger.info(
         action,
         extra={
@@ -75,7 +72,7 @@ def log_login(sender, request, user, **kwargs):
 def log_logout(sender, request, user, **kwargs):
     username = user.get_username() if user is not None else "-"
     action = f'user "{username}" logged out'
-    _note(request, action)
+    add_log_note(request, action)
     logger.info(
         action,
         extra={
@@ -93,7 +90,7 @@ def log_login_failed(sender, credentials, request=None, **kwargs):
     label = METHOD_LABELS.get(method, method)
     username = credentials.get("username", "-")
     action = f'failed login for "{username}" via {label}'
-    _note(request, action)
+    add_log_note(request, action)
     logger.warning(
         action,
         extra={

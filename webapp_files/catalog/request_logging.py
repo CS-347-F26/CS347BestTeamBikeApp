@@ -5,6 +5,15 @@ import uuid
 logger = logging.getLogger("catalog.request")
 
 
+def add_log_note(request, text):
+    """Say what this request did; RequestLoggingMiddleware adds it to the
+    request's log message. Several notes are joined with "; "."""
+    if request is None:
+        return
+    existing = getattr(request, "log_action", None)
+    request.log_action = f"{existing}; {text}" if existing else text
+
+
 class RequestLoggingMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
@@ -27,8 +36,8 @@ class RequestLoggingMiddleware:
         user_id = user.pk if user is not None and user.is_authenticated else "-"
         match = getattr(request, "resolver_match", None)
         view = match.view_name if match is not None else "-"
-        # Set by handlers such as catalog/auth_logging.py to say what this
-        # request did, e.g. 'user "kenzie" logged in via login form'.
+        # Set with add_log_note() to say what this request did, e.g.
+        # 'user "kenzie" logged in via login form'.
         action = getattr(request, "log_action", None)
 
         message = (
