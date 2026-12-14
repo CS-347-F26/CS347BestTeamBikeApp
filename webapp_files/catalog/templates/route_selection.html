@@ -89,7 +89,7 @@
           <span class="route-comfort-label">{% translate "Comfort rating" %}</span>
           <span class="route-comfort-value">{{ route.comfortability }}<span class="visually-hidden"> {% translate "out of 5" %}</span></span>
         </span>
-        <a class="route-comments" href="{{ route.get_absolute_url }}">{% translate "Comments" %}</a>
+        <a class="route-comments" href="{{ route.get_absolute_url }}">{% translate "About" %}</a>
       </li>
     {% empty %}
      {% if is_filtered %}
@@ -99,7 +99,7 @@
       </li>
      {% else %}
       {# Example rows, shown only while the database has no routes. #}
-      {# Delete this block once real routes are added. Their Comments links #}
+      {# Delete this block once real routes are added. Their About links #}
       {# point at route ids 1-6, which don't exist yet (they show the 404 page). #}
       <li class="route-row route-color--red">
         <span class="route-name">Red</span>
@@ -107,7 +107,7 @@
           <span class="route-comfort-label">{% translate "Comfort rating" %}</span>
           <span class="route-comfort-value">3<span class="visually-hidden"> {% translate "out of 5" %}</span></span>
         </span>
-        <a class="route-comments" href="{% url 'route-detail' 1 %}">{% translate "Comments" %}</a>
+        <a class="route-comments" href="{% url 'route-detail' 1 %}">{% translate "About" %}</a>
       </li>
       <li class="route-row route-color--yellow">
         <span class="route-name">Yellow</span>
@@ -115,7 +115,7 @@
           <span class="route-comfort-label">{% translate "Comfort rating" %}</span>
           <span class="route-comfort-value">4<span class="visually-hidden"> {% translate "out of 5" %}</span></span>
         </span>
-        <a class="route-comments" href="{% url 'route-detail' 2 %}">{% translate "Comments" %}</a>
+        <a class="route-comments" href="{% url 'route-detail' 2 %}">{% translate "About" %}</a>
       </li>
       <li class="route-row route-color--black">
         <span class="route-name">Black</span>
@@ -123,7 +123,7 @@
           <span class="route-comfort-label">{% translate "Comfort rating" %}</span>
           <span class="route-comfort-value">2<span class="visually-hidden"> {% translate "out of 5" %}</span></span>
         </span>
-        <a class="route-comments" href="{% url 'route-detail' 3 %}">{% translate "Comments" %}</a>
+        <a class="route-comments" href="{% url 'route-detail' 3 %}">{% translate "About" %}</a>
       </li>
       <li class="route-row route-color--purple">
         <span class="route-name">Purple</span>
@@ -131,7 +131,7 @@
           <span class="route-comfort-label">{% translate "Comfort rating" %}</span>
           <span class="route-comfort-value">1<span class="visually-hidden"> {% translate "out of 5" %}</span></span>
         </span>
-        <a class="route-comments" href="{% url 'route-detail' 4 %}">{% translate "Comments" %}</a>
+        <a class="route-comments" href="{% url 'route-detail' 4 %}">{% translate "About" %}</a>
       </li>
       <li class="route-row route-color--blue">
         <span class="route-name">Blue</span>
@@ -139,7 +139,7 @@
           <span class="route-comfort-label">{% translate "Comfort rating" %}</span>
           <span class="route-comfort-value">5<span class="visually-hidden"> {% translate "out of 5" %}</span></span>
         </span>
-        <a class="route-comments" href="{% url 'route-detail' 5 %}">{% translate "Comments" %}</a>
+        <a class="route-comments" href="{% url 'route-detail' 5 %}">{% translate "About" %}</a>
       </li>
       <li class="route-row route-color--green">
         <span class="route-name">Green</span>
@@ -147,7 +147,7 @@
           <span class="route-comfort-label">{% translate "Comfort rating" %}</span>
           <span class="route-comfort-value">4<span class="visually-hidden"> {% translate "out of 5" %}</span></span>
         </span>
-        <a class="route-comments" href="{% url 'route-detail' 6 %}">{% translate "Comments" %}</a>
+        <a class="route-comments" href="{% url 'route-detail' 6 %}">{% translate "About" %}</a>
       </li>
      {% endif %}
     {% endfor %}

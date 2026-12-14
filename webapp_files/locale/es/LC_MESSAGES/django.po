@@ -58,6 +58,10 @@ msgstr "Elige un nivel de comodidad del 1 al 5."
 msgid "Comments"
 msgstr "Comentarios"
 
+#: catalog/templates/route_selection.html:92
+msgid "About"
+msgstr "Acerca de"
+
 #: catalog/forms.py:136
 #, python-brace-format
 msgid "Up to {max} characters. No links or HTML."
@@ -462,8 +466,8 @@ msgid "Select Search to apply your choices."
 msgstr "Toca Buscar para aplicar lo que elegiste."
 
 #: catalog/templates/help.html:102
-msgid "Select a route's <strong>Comments</strong> link to open its details, including waypoints and route information. The detail page also links to feedback, export, and (for routes you imported) update and delete actions."
-msgstr "Toca el enlace <strong>Comentarios</strong> de una ruta para ver sus detalles, como sus puntos de paso y su información. La página de detalles también tiene enlaces para opinar, exportar y (en las rutas que importaste) actualizar o eliminar."
+msgid "Select a route's <strong>About</strong> link to open its details, including waypoints and route information. The detail page also links to feedback, export, and (for routes you imported) update and delete actions."
+msgstr "Toca el enlace <strong>Acerca de</strong> de una ruta para ver sus detalles, como sus puntos de paso y su información. La página de detalles también tiene enlaces para opinar, exportar y (en las rutas que importaste) actualizar o eliminar."
 
 #: catalog/templates/help.html:117
 #, python-format

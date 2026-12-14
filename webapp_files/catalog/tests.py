@@ -1156,7 +1156,7 @@ class RouteListPageTests(TestCase):
         html = self.client.get(reverse("route-list")).content.decode()
         self.assertIn('class="route-row route-color--red"', html)
         self.assertIn('<span class="route-name">Red Line</span>', html)
-        self.assertIn(f'href="{route.get_absolute_url()}">Comments</a>', html)
+        self.assertIn(f'href="{route.get_absolute_url()}">About</a>', html)
         self.assertEqual(html.count("Comfort rating"), 1)
 
 
