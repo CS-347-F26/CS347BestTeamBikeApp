@@ -60,7 +60,7 @@ Basic claims B10 - B121
 - I60: Application has data import/export -- export a link to send to your friend to open in-app ala Spotify playlist?
 - I90: Application is mobile-responsive
 - I160: Application has an audit trail recording who created, changed, or deleted route, waypoint, location, comment, or user data; administrators can review it in Django Admin.
-- I180: Application emits structured JSON request/error logs and route-load events to stdout, adds request IDs and response times, and exposes a database health check at `/healthz/`; deployment log collection and alerting are configured by the hosting platform.
+- I180: Application has comprehensive logging. Every request is logged with its method, path, view, status, response time, user and request ID, plus a plain-English note of what it did (e.g. `POST /accounts/login/ -> 302 in 41ms (login, user 1) - user "rider" logged in via login form`). Logins, logouts and failed logins record how they happened (login form, admin or sign up); route import/edit/delete, feedback, profile and account changes, rides and notification changes are logged as named events; database health-check failures and push errors are logged too. Passwords, feedback text and push endpoints are never logged. Where logs go is set from the environment: console by default, and in production `LOG_HANDLERS=console,file` also writes them to a file (`LOG_FILE`). `LOG_FORMAT` picks JSON (production) or plain text (local development). See `biketransit/logging_config.py` and `.env.example`.
 - I20: Application has search functionality
 - I30: Application has user profiles (comfortability, etc.)
 - I130: Application has data visualization (idk how smart this is of an idea but I love visualization!)
