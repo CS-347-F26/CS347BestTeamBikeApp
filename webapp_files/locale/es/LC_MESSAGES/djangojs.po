@@ -87,8 +87,8 @@ msgid "Allow screen to lock"
 msgstr "Permitir que la pantalla se bloquee"
 
 #: catalog/templates/map.html:414
-msgid "Screen wake lock is active. Your browser or device may still release it."
-msgstr "La pantalla se mantendrá encendida. Aun así, tu navegador o dispositivo podría apagarla."
+msgid "Screen wake lock is active."
+msgstr "El bloqueo de activación de pantalla está activo."
 
 #: catalog/templates/map.html:423 catalog/templates/map.html:438 catalog/templates/map.html:464 catalog/templates/map.html:702
 msgid "Keep screen awake"

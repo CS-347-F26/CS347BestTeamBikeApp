@@ -176,6 +176,12 @@ body.navigation-mode {
   color: #fff;
   box-shadow: 0 0.25rem 0.75rem rgb(6 63 81 / 0.25);
   pointer-events: none;
+  opacity: 1;
+  transition: opacity 300ms ease;
+}
+
+#wake-lock-status.is-fading {
+  opacity: 0;
 }
 
 #voice-guidance-toggle {
