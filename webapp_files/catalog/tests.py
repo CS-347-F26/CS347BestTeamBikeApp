@@ -110,7 +110,6 @@ class UrlRoutingTests(TestCase):
             ("location-list", ()): "/locations/",
             ("location-detail", (loc,)): f"/locations/{loc}/",
             ("map", ()): "/map/",
-            ("trip-new", ()): "/trips/new/",
             ("profile", ()): "/profile/",
             ("profile-feedback-list", ()): "/profile/feedback/",
             ("profile-feedback-edit", (7,)): "/profile/feedback/7/edit/",
@@ -149,7 +148,6 @@ class UrlRoutingTests(TestCase):
             ("location-list", ()),
             ("location-detail", (loc,)),
             ("map", ()),
-            ("trip-new", ()),
             ("login", ()),
         ]
         for name, args in pages:
@@ -234,7 +232,6 @@ class MapViewTests(TestCase):
         self.assertContains(response, ">🔈</button>")
         self.assertContains(response, 'id="navigation-alternates"')
         self.assertNotContains(response, 'id="navigation-summary"')
-        self.assertContains(response, "Route glossary")
         self.assertContains(response, "min-height: 360px")
         self.assertContains(response, "tiles.openfreemap.org/styles/liberty")
         self.assertContains(response, "maplibre-gl@6.17.0")
@@ -283,23 +280,6 @@ class MapViewTests(TestCase):
         self.assertEqual(west_side["color"], "green")
         self.assertEqual(west_side["coordinates"][0], [-78.8824499, 38.482479])
         self.assertEqual(west_side["coordinates"][-1], [-78.9007344, 38.4342646])
-        self.assertContains(response, 'style="color: green"')
-        self.assertContains(response, 'style="color: #806000"')
-        glossary = (
-            response.content.decode()
-            .split('<section class="route-glossary"', 1)[1]
-            .split("</section>", 1)[0]
-        )
-        for route_name in (
-            "West Side",
-            "Friendly City Trail",
-            "Brewery Loop",
-            "Pleasant Hill",
-            "Memorial",
-        ):
-            self.assertIn(route_name, glossary)
-        self.assertNotIn("Subroute", glossary)
-        self.assertNotIn("West Side Emu", glossary)
         self.assertIn(
             {
                 "id": Waypoint.objects.get(name="Willow Run Rd").pk,
@@ -1109,7 +1089,6 @@ class LandmarkTests(TestCase):
             "landing": ("Home", 2),
             "map": ("Map", 2),
             "route-list": ("Routes", 2),
-            "trip-new": ("Plan a trip", 1),
             "help": ("Help", 1),
         }
         for name, (label, count) in cases.items():

@@ -257,10 +257,6 @@ msgstr "Importar una ruta"
 msgid "Locations"
 msgstr "Lugares"
 
-#: catalog/templates/base_generic.html:89
-msgid "Plan a trip"
-msgstr "Planear un viaje"
-
 #: catalog/templates/base_generic.html:92
 msgid "Help"
 msgstr "Ayuda"
@@ -545,11 +541,6 @@ msgstr "Si el mapa no carga, revisa tu conexión a internet y vuelve a intentarl
 #: catalog/templates/help.html:258
 msgid "If an import is rejected, check the form's error message. Common causes are an invalid JSON file, unsupported color, too many bytes, missing route line, invalid coordinate order, or points outside the mapped area."
 msgstr "Si una importación falla, lee el mensaje de error del formulario. Las causas más comunes son un archivo JSON no válido, un color no admitido, un archivo demasiado grande, que falte la línea de la ruta, coordenadas en el orden equivocado o puntos fuera del área del mapa."
-
-#: catalog/templates/help.html:266
-#, python-format
-msgid "The <a href=\"%(trip_url)s\">Plan a trip</a> page is not yet an origin-and-destination planner. To follow an existing route, use Map, select its line, and choose Go."
-msgstr "La página <a href=\"%(trip_url)s\">Planear un viaje</a> todavía no calcula viajes de un origen a un destino. Para seguir una ruta existente, usa Mapa, toca su línea y elige Ir."
 
 #: catalog/templates/help.html:273
 msgid "Map navigation is basic GPS guidance, not full turn-by-turn navigation: it does not calculate a trip from an arbitrary start to an end, give spoken directions, or automatically reroute you. GPS accuracy and map data can vary. Check your surroundings and do not interact with your device while riding."
@@ -979,10 +970,6 @@ msgstr "Ninguna ruta coincide con tu búsqueda."
 #: catalog/templates/route_selection.html:97
 msgid "Show all routes"
 msgstr "Ver todas las rutas"
-
-#: catalog/templates/trip_new.html:4 catalog/templates/trip_new.html:7
-msgid "Plan a Trip"
-msgstr "Planear un viaje"
 
 #: catalog/views.py:154
 #, python-format

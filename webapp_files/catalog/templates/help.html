@@ -11,7 +11,6 @@
   {% url 'feedback-route-selection' as feedback_url %}
   {% url 'location-list' as locations_url %}
   {% url 'signup' as signup_url %}
-  {% url 'trip-new' as trip_url %}
   <article class="container py-4">
     <header class="mb-4">
       <h1>{% translate "Help and Getting Started" %}</h1>
@@ -265,13 +264,6 @@
           causes are an invalid JSON file, unsupported color, too many bytes,
           missing route line, invalid coordinate order, or points outside the
           mapped area.
-          {% endblocktranslate %}
-        </li>
-        <li>
-          {% blocktranslate trimmed %}
-          The <a href="{{ trip_url }}">Plan a trip</a> page is not yet an
-          origin-and-destination planner. To follow an existing route, use
-          Map, select its line, and choose Go.
           {% endblocktranslate %}
         </li>
         <li>

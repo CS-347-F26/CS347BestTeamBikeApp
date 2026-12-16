@@ -74,10 +74,9 @@ urlpatterns += [
     ),
 ]
 
-# Schematic map and trip planner
+# Schematic map
 urlpatterns += [
     path("map/", views.map_view, name="map"),
-    path("trips/new/", views.trip_new, name="trip-new"),
     path("help/", views.help_page, name="help"),
 ]
 

@@ -521,11 +521,6 @@ def healthz(request):
     return JsonResponse({"status": "ok"})
 
 
-def trip_new(request):
-    """Trip planner: choose a start and end station (placeholder)."""
-    return render(request, "trip_new.html")
-
-
 @login_required
 def profile(request):
     """The logged-in rider's profile. Anonymous visitors are sent to login."""
