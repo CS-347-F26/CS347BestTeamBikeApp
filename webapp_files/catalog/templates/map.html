@@ -70,24 +70,6 @@
   <p id="map-error" class="map-attribution" role="status" hidden>
     {% translate "The map tiles could not be loaded. Please try again later." %}
   </p>
-  <section class="route-glossary" aria-labelledby="route-glossary-title">
-    <h2 id="route-glossary-title">{% translate "Route glossary" %}</h2>
-    <p>{% translate "Main routes are solid; dashed subroutes use their main route's color." %}</p>
-    <ul class="route-glossary-list">
-      {% for route in map_data.routes %}
-        {% if route.is_official and route.route_type == "main" %}
-          <li>
-            <strong>{{ route.name }}</strong> —
-            {% if route.color == "yellow" %}
-              <span style="color: #806000">{{ route.color|title }}</span>
-            {% else %}
-              <span style="color: {{ route.color }}">{{ route.color|title }}</span>
-            {% endif %}
-          </li>
-        {% endif %}
-      {% endfor %}
-    </ul>
-  </section> -->
 
   {% if user.is_authenticated %}
     {# push.js POSTs here when End route is tapped; it swaps 0 for the route id. #}

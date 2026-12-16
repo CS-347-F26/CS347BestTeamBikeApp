@@ -317,23 +317,7 @@ body.navigation-mode {
   text-align: center;
 }
 
-.route-glossary {
-  margin-top: 1.5rem;
-}
 
-.route-glossary-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: 0.5rem 1rem;
-  padding: 0;
-  list-style: none;
-}
-
-.route-glossary-list li {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
 
 
 /* Changing map links for accessibility */
