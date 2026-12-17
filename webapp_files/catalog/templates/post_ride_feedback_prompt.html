@@ -1,18 +1,34 @@
 {% extends "base_generic.html" %}
-{% load i18n %}
+{% load static i18n %}
 
 {% block title %}{% translate "Route Complete" %}{% endblock %}
 
+{# Same look as the feedback form: the page takes the route's light tint. #}
+{% block body_class %}route-color--{{ route.color|lower }} ride-complete-page{% endblock %}
+
+{% block page_css %}
+  <link rel="stylesheet" href="{% static 'catalog/css/pages/ride-complete.css' %}">
+{% endblock %}
+
 {% block content %}
-  <h1>{% translate "Route Complete!" %}</h1>
+  <section class="rc-card" aria-labelledby="rc-title">
+    <svg class="rc-check" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="3"/>
+      <path d="M14 25l7 7 13-15" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
 
-  <p>{% blocktranslate trimmed with route_name=route.name %}Would you like to provide feedback about {{ route_name }}?{% endblocktranslate %}</p>
+    <h1 id="rc-title" class="rc-title">{% translate "Route Complete!" %}</h1>
+    <p class="rc-route-name">{{ route.name }}</p>
 
-  <a href="{% url 'feedback-form' route.pk %}">
-    {% blocktranslate trimmed with route_name=route.name %}Yes, give feedback on {{ route_name }}{% endblocktranslate %}
-  </a>
+    <p class="rc-question">{% blocktranslate trimmed with route_name=route.name %}Would you like to provide feedback about {{ route_name }}?{% endblocktranslate %}</p>
 
-  <a href="{% url 'index' %}">
-    {% translate "No, maybe later" %}
-  </a>
+    <div class="rc-actions">
+      <a class="rc-btn rc-btn--primary" href="{% url 'feedback-form' route.pk %}">
+        {% blocktranslate trimmed with route_name=route.name %}Yes, give feedback on {{ route_name }}{% endblocktranslate %}
+      </a>
+      <a class="rc-btn rc-btn--secondary" href="{% url 'landing' %}">
+        {% translate "No, maybe later" %}
+      </a>
+    </div>
+  </section>
 {% endblock %}
