@@ -45,7 +45,6 @@ Exported reports are saved in [`reports/`](reports/), named `round<N>-<page>.htm
 | 13 | Change password | `/accounts/password_change/` | Yes | default, errors |
 | 14 | Delete account | `/profile/delete/` | Yes | default |
 | 15 | 404 page | any missing URL (with `DJANGO_DEBUG=False`) | No | default |
-| 16 | Plan a trip | `/trips/new/` | No | default (placeholder page for now) |
 
 ## 3. Round 1 results (before fixes)
 
@@ -66,7 +65,6 @@ Exported reports are saved in [`reports/`](reports/), named `round<N>-<page>.htm
 | 13 | Change password | _TODO_ | _TODO_ | _TODO_ | |
 | 14 | Delete account | _TODO_ | _TODO_ | _TODO_ | |
 | 15 | 404 page | _TODO_ | _TODO_ | _TODO_ | |
-| 16 | Plan a trip | _TODO_ | _TODO_ | _TODO_ | |
 
 ## 4. Issues found and fixes
 
@@ -95,7 +93,6 @@ Each issue lists the WCAG success criterion it breaks, where it happens, what wa
 | 13 | Change password | _TODO_ | _TODO_ | _TODO_ | |
 | 14 | Delete account | _TODO_ | _TODO_ | _TODO_ | |
 | 15 | 404 page | _TODO_ | _TODO_ | _TODO_ | |
-| 16 | Plan a trip | _TODO_ | _TODO_ | _TODO_ | |
 
 ## 6. Known limitations
 

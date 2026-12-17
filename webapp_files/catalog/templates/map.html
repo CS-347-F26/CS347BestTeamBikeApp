@@ -70,24 +70,6 @@
   <p id="map-error" class="map-attribution" role="status" hidden>
     {% translate "The map tiles could not be loaded. Please try again later." %}
   </p>
-  <section class="route-glossary" aria-labelledby="route-glossary-title">
-    <h2 id="route-glossary-title">{% translate "Route glossary" %}</h2>
-    <p>{% translate "Main routes are solid; dashed subroutes use their main route's color." %}</p>
-    <ul class="route-glossary-list">
-      {% for route in map_data.routes %}
-        {% if route.is_official and route.route_type == "main" %}
-          <li>
-            <strong>{{ route.name }}</strong> —
-            {% if route.color == "yellow" %}
-              <span style="color: #806000">{{ route.color|title }}</span>
-            {% else %}
-              <span style="color: {{ route.color }}">{{ route.color|title }}</span>
-            {% endif %}
-          </li>
-        {% endif %}
-      {% endfor %}
-    </ul>
-  </section>
 
   {% if user.is_authenticated %}
     {# push.js POSTs here when End route is tapped; it swaps 0 for the route id. #}
@@ -128,8 +110,8 @@
 
     const mapIntro =
       document.querySelector(".map-intro");
-    const routeGlossary =
-      document.querySelector(".route-glossary");
+    // const routeGlossary =
+    //   document.querySelector(".route-glossary");
     const tabBar =
       document.querySelector(".tab-bar");
 
@@ -302,6 +284,7 @@
     let screenWakeLock = null;
     let keepScreenAwake = false;
     let wakeLockRequestPending = false;
+    let wakeLockStatusTimer = null;
     let voiceGuidanceEnabled = true;
     let currentSpokenInstruction = null;
     let pendingVoiceInstruction = null;
@@ -309,6 +292,37 @@
     const pendingVoiceReminderTimers = new Map();
     const introducedVoiceRoutes = new Set();
     const routeTravelDirections = new Map();
+
+    function clearWakeLockStatusTimer() {
+      if (wakeLockStatusTimer !== null) {
+        clearTimeout(wakeLockStatusTimer);
+        wakeLockStatusTimer = null;
+      }
+    }
+
+    function setWakeLockStatus(message, fadeAfterDelay = false) {
+      clearWakeLockStatusTimer();
+      wakeLockStatus.classList.remove("is-fading");
+      wakeLockStatus.textContent = message;
+      wakeLockStatus.hidden = false;
+
+      if (fadeAfterDelay) {
+        wakeLockStatusTimer = setTimeout(() => {
+          wakeLockStatus.classList.add("is-fading");
+          wakeLockStatusTimer = setTimeout(() => {
+            wakeLockStatus.hidden = true;
+            wakeLockStatus.classList.remove("is-fading");
+            wakeLockStatusTimer = null;
+          }, 300);
+        }, 3000);
+      }
+    }
+
+    function hideWakeLockStatus() {
+      clearWakeLockStatusTimer();
+      wakeLockStatus.classList.remove("is-fading");
+      wakeLockStatus.hidden = true;
+    }
 
     function updateVoiceGuidanceToggle() {
       const enabled = speechSupported && voiceGuidanceEnabled;
@@ -415,9 +429,7 @@
         screenWakeLock = wakeLock;
         wakeLockToggle.textContent = gettext("Allow screen to lock");
         wakeLockToggle.setAttribute("aria-pressed", "true");
-        wakeLockStatus.textContent =
-          gettext("Screen wake lock is active. Your browser or device may still release it.");
-        wakeLockStatus.hidden = false;
+        setWakeLockStatus(gettext("Screen wake lock is active."), true);
 
         wakeLock.addEventListener("release", () => {
           if (screenWakeLock !== wakeLock) {
@@ -429,22 +441,23 @@
           wakeLockToggle.setAttribute("aria-pressed", "false");
 
           if (keepScreenAwake && document.hidden) {
-            wakeLockStatus.textContent =
-              gettext("Wake lock paused while this app is in the background. It will retry when you return; background location is not guaranteed.");
-            wakeLockStatus.hidden = false;
+            setWakeLockStatus(
+              gettext("Wake lock paused while this app is in the background. It will retry when you return; background location is not guaranteed.")
+            );
           } else if (keepScreenAwake) {
             keepScreenAwake = false;
-            wakeLockStatus.textContent =
-              gettext("The screen wake lock was released. Tap to try again.");
+            setWakeLockStatus(
+              gettext("The screen wake lock was released. Tap to try again.")
+            );
           }
         });
       } catch (error) {
         keepScreenAwake = false;
         wakeLockToggle.textContent = gettext("Keep screen awake");
         wakeLockToggle.setAttribute("aria-pressed", "false");
-        wakeLockStatus.textContent =
-          gettext("Could not keep the screen awake. Navigation can continue, but the display may lock.");
-        wakeLockStatus.hidden = false;
+        setWakeLockStatus(
+          gettext("Could not keep the screen awake. Navigation can continue, but the display may lock.")
+        );
         console.error("Screen wake lock request failed", error);
       } finally {
         wakeLockRequestPending = false;
@@ -468,9 +481,9 @@
         releaseScreenWakeLock();
         wakeLockToggle.textContent = gettext("Keep screen awake");
         wakeLockToggle.setAttribute("aria-pressed", "false");
-        wakeLockStatus.textContent =
-          gettext("The screen may lock according to your device settings.");
-        wakeLockStatus.hidden = false;
+        setWakeLockStatus(
+          gettext("The screen may lock according to your device settings.")
+        );
         return;
       }
 
@@ -699,17 +712,18 @@
         voiceGuidanceStatus.hidden = false;
       }
       wakeLockToggle.disabled = !("wakeLock" in navigator);
-      wakeLockStatus.hidden = "wakeLock" in navigator;
+      hideWakeLockStatus();
       if (!("wakeLock" in navigator)) {
-        wakeLockStatus.textContent =
-          gettext("Screen wake lock is not supported by this browser.");
+        setWakeLockStatus(
+          gettext("Screen wake lock is not supported by this browser.")
+        );
       }
 
       document.body.classList.add("navigation-mode");
 
       navigationUi.hidden = false;
       mapIntro.hidden = true;
-      routeGlossary.hidden = true;
+      // routeGlossary.hidden = true;
 
       if (tabBar) {
         tabBar.hidden = true;
@@ -729,7 +743,7 @@
         selectedRoute?.name || gettext("Navigation mode");
 
       routeBar.style.backgroundColor =
-        selectedRoute?.color || "#084c61";
+        selectedRoute?.color || "#063f51";
 
       navigationOptions.appendChild(routeBar);
 
@@ -753,7 +767,7 @@
       wakeLockToggle.textContent = gettext("Keep screen awake");
       wakeLockToggle.setAttribute("aria-pressed", "false");
       wakeLockToggle.disabled = false;
-      wakeLockStatus.hidden = true;
+      hideWakeLockStatus();
       routeTravelDirections.clear();
       introducedVoiceRoutes.clear();
 
@@ -774,7 +788,7 @@
 
       navigationUi.hidden = true;
       mapIntro.hidden = false;
-      routeGlossary.hidden = false;
+      // routeGlossary.hidden = true;
 
       if (tabBar) {
         tabBar.hidden = false;

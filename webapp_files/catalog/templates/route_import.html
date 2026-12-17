@@ -34,7 +34,17 @@
       {% for field in form %}
         <div class="auth-field">
           <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-          {{ field }}
+          {% if field.name == "color" %}
+            {# color-swatch.js fills the square with the chosen color. It is #}
+            {# hidden without JavaScript or when no color is chosen; the #}
+            {# option text already names the color and its hex code. #}
+            <div class="color-picker">
+              {{ field }}
+              <span id="color-swatch" class="color-swatch" aria-hidden="true" hidden></span>
+            </div>
+          {% else %}
+            {{ field }}
+          {% endif %}
           {% for error in field.errors %}
             <div class="auth-field-error" role="alert">{{ error }}</div>
           {% endfor %}
@@ -48,4 +58,6 @@
       <a class="auth-secondary" href="{% if route %}{{ route.get_absolute_url }}{% else %}{% url 'route-list' %}{% endif %}">{% translate "Cancel" %}</a>
     </form>
   </section>
+
+  <script src="{% static 'catalog/js/color-swatch.js' %}"></script>
 {% endblock %}

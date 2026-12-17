@@ -58,6 +58,10 @@ msgstr "Elige un nivel de comodidad del 1 al 5."
 msgid "Comments"
 msgstr "Comentarios"
 
+#: catalog/templates/route_selection.html:92
+msgid "About"
+msgstr "Acerca de"
+
 #: catalog/forms.py:136
 #, python-brace-format
 msgid "Up to {max} characters. No links or HTML."
@@ -105,8 +109,12 @@ msgid "Use the file's color"
 msgstr "Usar el color del archivo"
 
 #: catalog/forms.py:210
-msgid "Overrides the file's color when provided."
-msgstr "Si lo eliges, reemplaza el color que trae el archivo."
+msgid ""
+"Overrides the file's color when provided. In the file, a color can be a "
+"name (red) or its hex code (#FF0000)."
+msgstr ""
+"Si lo eliges, reemplaza el color que trae el archivo. En el archivo, un "
+"color puede ser un nombre (red) o su código hexadecimal (#FF0000)."
 
 #: catalog/forms.py:218
 msgid "That file is too big (the limit is 1 MB)."
@@ -248,10 +256,6 @@ msgstr "Importar una ruta"
 #: catalog/templates/base_generic.html:86 catalog/templates/location_list.html:4 catalog/templates/location_list.html:7
 msgid "Locations"
 msgstr "Lugares"
-
-#: catalog/templates/base_generic.html:89
-msgid "Plan a trip"
-msgstr "Planear un viaje"
 
 #: catalog/templates/base_generic.html:92
 msgid "Help"
@@ -458,8 +462,8 @@ msgid "Select Search to apply your choices."
 msgstr "Toca Buscar para aplicar lo que elegiste."
 
 #: catalog/templates/help.html:102
-msgid "Select a route's <strong>Comments</strong> link to open its details, including waypoints and route information. The detail page also links to feedback, export, and (for routes you imported) update and delete actions."
-msgstr "Toca el enlace <strong>Comentarios</strong> de una ruta para ver sus detalles, como sus puntos de paso y su información. La página de detalles también tiene enlaces para opinar, exportar y (en las rutas que importaste) actualizar o eliminar."
+msgid "Select a route's <strong>About</strong> link to open its details, including waypoints and route information. The detail page also links to feedback, export, and (for routes you imported) update and delete actions."
+msgstr "Toca el enlace <strong>Acerca de</strong> de una ruta para ver sus detalles, como sus puntos de paso y su información. La página de detalles también tiene enlaces para opinar, exportar y (en las rutas que importaste) actualizar o eliminar."
 
 #: catalog/templates/help.html:117
 #, python-format
@@ -476,8 +480,8 @@ msgstr "Si el archivo no trae un nombre o un color admitido, escribe un nombre o
 
 #: catalog/templates/help.html:137
 #, python-format
-msgid "Files can be up to 1 MB. Route lines need at least two valid points, written in GeoJSON order (longitude, latitude), and must stay within %(area_name)s. Supported route colors are red, yellow, black, purple, blue, green, orange, pink, maroon, and indigo. The importer accepts GeoJSON line features and the project's waypoints.json format; non-line features such as points and polygons are skipped. A file with multiple line features can import multiple routes."
-msgstr "Los archivos pueden pesar hasta 1 MB. Las líneas de ruta necesitan al menos dos puntos válidos, escritos en el orden de GeoJSON (longitud, latitud), y deben quedarse dentro de %(area_name)s. Los colores admitidos son red (rojo), yellow (amarillo), black (negro), purple (morado), blue (azul), green (verde), orange (naranja), pink (rosa), maroon (granate) e indigo (índigo). El importador acepta líneas GeoJSON y el formato waypoints.json del proyecto; los elementos que no son líneas, como puntos y polígonos, se omiten. Un archivo con varias líneas puede importar varias rutas."
+msgid "Files can be up to 1 MB. Route lines need at least two valid points, written in GeoJSON order (longitude, latitude), and must stay within %(area_name)s. Supported route colors and their hex codes are red (#FF0000), yellow (#FFFF00), black (#000000), purple (#800080), blue (#0000FF), green (#008000), orange (#FFA500), pink (#FFC0CB), maroon (#800000), and indigo (#4B0082). In the file, a color can be written as its name or its hex code; the import form's Color menu shows each color with its hex code. The importer accepts GeoJSON line features and the project's waypoints.json format; non-line features such as points and polygons are skipped. A file with multiple line features can import multiple routes."
+msgstr "Los archivos pueden pesar hasta 1 MB. Las líneas de ruta necesitan al menos dos puntos válidos, escritos en el orden de GeoJSON (longitud, latitud), y deben quedarse dentro de %(area_name)s. Los colores admitidos y sus códigos hexadecimales son red (rojo, #FF0000), yellow (amarillo, #FFFF00), black (negro, #000000), purple (morado, #800080), blue (azul, #0000FF), green (verde, #008000), orange (naranja, #FFA500), pink (rosa, #FFC0CB), maroon (granate, #800000) e indigo (índigo, #4B0082). En el archivo, un color se puede escribir con su nombre o con su código hexadecimal; el menú Color del formulario de importación muestra cada color con su código hexadecimal. El importador acepta líneas GeoJSON y el formato waypoints.json del proyecto; los elementos que no son líneas, como puntos y polígonos, se omiten. Un archivo con varias líneas puede importar varias rutas."
 
 #: catalog/templates/help.html:149
 msgid "Imported routes belong to the account that uploaded them and are only visible to that account. After importing, find them in Routes."
@@ -488,8 +492,8 @@ msgid "Export or copy route data"
 msgstr "Exportar o copiar los datos de una ruta"
 
 #: catalog/templates/help.html:157
-msgid "Open a route's detail page and select <strong>Download as JSON</strong>. You can export any route visible to you. The browser saves a .json file containing the route as GeoJSON data. The app does not display the raw JSON or provide a copy button; to copy it, open the downloaded file in a text editor. You can upload the file again or open it in geojson.io."
-msgstr "Abre la página de detalles de una ruta y toca <strong>Descargar como JSON</strong>. Puedes exportar cualquier ruta que puedas ver. El navegador guarda un archivo .json con la ruta en formato GeoJSON. La app no muestra el JSON ni tiene botón para copiarlo; para copiarlo, abre el archivo descargado en un editor de texto. Puedes volver a subir el archivo o abrirlo en geojson.io."
+msgid "Open a route's detail page and select <strong>Download as JSON</strong>. You can export any route visible to you. The browser saves a .json file containing the route as GeoJSON data. The app does not display the raw JSON or provide a copy button; to copy it, open the downloaded file in a text editor. The file includes the route's color name and its hex code, so geojson.io draws the line in the same color. You can upload the file again or open it in geojson.io."
+msgstr "Abre la página de detalles de una ruta y toca <strong>Descargar como JSON</strong>. Puedes exportar cualquier ruta que puedas ver. El navegador guarda un archivo .json con la ruta en formato GeoJSON. La app no muestra el JSON ni tiene botón para copiarlo; para copiarlo, abre el archivo descargado en un editor de texto. El archivo incluye el nombre del color de la ruta y su código hexadecimal, así que geojson.io dibuja la línea del mismo color. Puedes volver a subir el archivo o abrirlo en geojson.io."
 
 #: catalog/templates/help.html:167
 msgid "Update or delete an imported route"
@@ -537,11 +541,6 @@ msgstr "Si el mapa no carga, revisa tu conexión a internet y vuelve a intentarl
 #: catalog/templates/help.html:258
 msgid "If an import is rejected, check the form's error message. Common causes are an invalid JSON file, unsupported color, too many bytes, missing route line, invalid coordinate order, or points outside the mapped area."
 msgstr "Si una importación falla, lee el mensaje de error del formulario. Las causas más comunes son un archivo JSON no válido, un color no admitido, un archivo demasiado grande, que falte la línea de la ruta, coordenadas en el orden equivocado o puntos fuera del área del mapa."
-
-#: catalog/templates/help.html:266
-#, python-format
-msgid "The <a href=\"%(trip_url)s\">Plan a trip</a> page is not yet an origin-and-destination planner. To follow an existing route, use Map, select its line, and choose Go."
-msgstr "La página <a href=\"%(trip_url)s\">Planear un viaje</a> todavía no calcula viajes de un origen a un destino. Para seguir una ruta existente, usa Mapa, toca su línea y elige Ir."
 
 #: catalog/templates/help.html:273
 msgid "Map navigation is basic GPS guidance, not full turn-by-turn navigation: it does not calculate a trip from an arbitrary start to an end, give spoken directions, or automatically reroute you. GPS accuracy and map data can vary. Check your surroundings and do not interact with your device while riding."
@@ -971,10 +970,6 @@ msgstr "Ninguna ruta coincide con tu búsqueda."
 #: catalog/templates/route_selection.html:97
 msgid "Show all routes"
 msgstr "Ver todas las rutas"
-
-#: catalog/templates/trip_new.html:4 catalog/templates/trip_new.html:7
-msgid "Plan a Trip"
-msgstr "Planear un viaje"
 
 #: catalog/views.py:154
 #, python-format

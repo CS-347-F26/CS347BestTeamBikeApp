@@ -31,6 +31,7 @@ from .models import (
     RouteWaypoint,
     User,
 )
+from .action_logging import log_action
 from .push import get_vapid_keys
 from .forms import (
     ProfileForm,
@@ -220,6 +221,14 @@ def route_import(request):
             result = form.cleaned_data["parsed"]
             routes = save_routes(result.routes, request.user)
             names = ", ".join(route.name for route in routes)
+            log_action(
+                request,
+                "route_imported",
+                f"imported {len(routes)} route(s): {names}",
+                count=len(routes),
+                route_ids=[route.pk for route in routes],
+                skipped=result.skipped,
+            )
             message = ngettext(
                 "Imported %(count)d route: %(names)s.",
                 "Imported %(count)d routes: %(names)s.",
@@ -264,6 +273,13 @@ def route_edit(request, pk):
         form = RouteImportForm(request.POST, request.FILES, route=route)
         if form.is_valid():
             replace_route(route, form.cleaned_data["parsed"].routes[0])
+            log_action(
+                request,
+                "route_edited",
+                f'updated route "{route.name}" (id {route.pk})',
+                route_id=route.pk,
+                route_name=route.name,
+            )
             messages.success(
                 request, gettext("%(route)s was updated.") % {"route": route.name}
             )
@@ -283,8 +299,15 @@ def route_delete(request, pk):
     and its subroutes (POST): /routes/<pk>/delete/"""
     route = _own_route_or_404(request, pk)
     if request.method == "POST":
-        name = route.name
+        name, route_id = route.name, route.pk
         delete_route(route)
+        log_action(
+            request,
+            "route_deleted",
+            f'deleted route "{name}" (id {route_id})',
+            route_id=route_id,
+            route_name=name,
+        )
         messages.success(request, gettext("%(route)s was deleted.") % {"route": name})
         return redirect("route-list")
     return render(request, "route_confirm_delete.html", {"route": route})
@@ -320,6 +343,16 @@ def feedback_form(request, pk):
             feedback.user = request.user
             feedback.route = route
             feedback.save()
+            log_action(
+                request,
+                "feedback_submitted",
+                f'left feedback on "{route.name}" '
+                f"(comfort {feedback.comfort_rating})",
+                feedback_id=feedback.pk,
+                route_id=route.pk,
+                route_name=route.name,
+                comfort_rating=feedback.comfort_rating,
+            )
             request.session["feedback_submitted"] = route.pk
             return redirect("feedback-form", pk=route.pk)
     else:
@@ -488,11 +521,6 @@ def healthz(request):
     return JsonResponse({"status": "ok"})
 
 
-def trip_new(request):
-    """Trip planner: choose a start and end station (placeholder)."""
-    return render(request, "trip_new.html")
-
-
 @login_required
 def profile(request):
     """The logged-in rider's profile. Anonymous visitors are sent to login."""
@@ -529,6 +557,15 @@ def profile_edit(request):
                 user.location_permission_asked = False
 
             user.save()
+            log_action(
+                request,
+                "profile_edited",
+                "updated profile ("
+                + (", ".join(form.changed_data) or "no changes")
+                + ")",
+                # Field names only, never the new values.
+                changed_fields=form.changed_data,
+            )
 
             messages.success(request, gettext("Your profile was updated."))
             return redirect("profile")
@@ -543,10 +580,18 @@ def profile_delete(request):
     """Ask for confirmation (GET), then delete the rider's own account (POST)."""
     if request.method == "POST":
         user = request.user
+        user_id, username = user.pk, user.get_username()
         logout(request)
         user.delete()
+        log_action(
+            request,
+            "account_deleted",
+            f'deleted account "{username}"',
+            user_id=user_id,
+            username=username,
+        )
         messages.success(request, gettext("Your account was deleted."))
-        return redirect("index")
+        return redirect("landing")
     return render(request, "profile_confirm_delete.html")
 
 
@@ -575,7 +620,17 @@ def profile_feedback_edit(request, pk):
     if request.method == "POST":
         form = RouteFeedbackForm(request.POST, instance=feedback)
         if form.is_valid():
-            form.save()
+            feedback = form.save()
+            log_action(
+                request,
+                "feedback_edited",
+                f'updated feedback on "{feedback.route.name}" '
+                f"(comfort {feedback.comfort_rating})",
+                feedback_id=feedback.pk,
+                route_id=feedback.route_id,
+                route_name=feedback.route.name,
+                comfort_rating=feedback.comfort_rating,
+            )
             messages.success(
                 request,
                 gettext("Your feedback on %(route)s was updated.")
@@ -599,8 +654,16 @@ def profile_feedback_delete(request, pk):
         RouteFeedback.objects.select_related("route"), pk=pk, user=request.user
     )
     if request.method == "POST":
-        route = feedback.route
+        route, feedback_id = feedback.route, feedback.pk
         feedback.delete()
+        log_action(
+            request,
+            "feedback_deleted",
+            f'deleted feedback on "{route.name}"',
+            feedback_id=feedback_id,
+            route_id=route.pk,
+            route_name=route.name,
+        )
         messages.success(
             request,
             gettext("Your feedback on %(route)s was deleted.") % {"route": route},
@@ -621,6 +684,13 @@ def signup(request):
         form = SignUpForm(request.POST)
         if form.is_valid():
             user = form.save()
+            log_action(
+                request,
+                "user_signed_up",
+                f'user "{user.get_username()}" signed up',
+                user_id=user.pk,
+                username=user.get_username(),
+            )
             login(request, user)
             return redirect("profile")
     else:
@@ -662,6 +732,14 @@ def route_ride_create(request, pk):
     ride = Ride.objects.create(user=request.user, route=route)
     # Fills in the "Previous rides" card on the profile.
     request.user.prev_routes.add(route)
+    log_action(
+        request,
+        "ride_recorded",
+        f'finished a ride on "{route.name}"',
+        ride_id=ride.pk,
+        route_id=route.pk,
+        route_name=route.name,
+    )
     return JsonResponse({"id": ride.pk}, status=201)
 
 
@@ -688,7 +766,17 @@ def push_subscriptions(request):
         )
 
     if request.method == "DELETE":
-        PushSubscription.objects.filter(user=request.user, endpoint=endpoint).delete()
+        deleted, _ = PushSubscription.objects.filter(
+            user=request.user, endpoint=endpoint
+        ).delete()
+        # The endpoint itself is never logged: it works like a password
+        # for sending to that browser.
+        log_action(
+            request,
+            "push_unsubscribed",
+            "turned off notifications on a device",
+            removed=deleted,
+        )
         return HttpResponse(status=204)
 
     try:
@@ -710,4 +798,5 @@ def push_subscriptions(request):
         defaults={"user": request.user, "p256dh": p256dh, "auth": auth},
     )
     User.objects.filter(pk=request.user.pk).update(last_active=timezone.now())
+    log_action(request, "push_subscribed", "turned on notifications on a device")
     return JsonResponse({"ok": True}, status=201)

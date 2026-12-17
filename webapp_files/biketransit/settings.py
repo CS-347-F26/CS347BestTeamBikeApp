@@ -18,6 +18,8 @@ from django.utils.translation import gettext_lazy as _
 from django.utils.translation import gettext_noop
 from dotenv import load_dotenv
 
+from .logging_config import build_logging
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -44,6 +46,9 @@ env = environ.Env()
 DATABASES = {
     "default": env.db("DATABASE_URL", default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}")
 }
+
+if DATABASES["default"]["ENGINE"] == "django.db.backends.sqlite3":
+    DATABASES["default"]["TEST"] = {"NAME": BASE_DIR / "test_db.sqlite3"}
 
 # Each deployment sets its own hostname and corresponding trusted origin.
 ALLOWED_HOSTS = env.list(
@@ -184,29 +189,25 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-# Application and Django logs go to stdout for local development and deployment
-# log collectors. Set LOG_LEVEL=DEBUG for more verbose diagnostics.
-LOGGING = {
-    "version": 1,
-    "disable_existing_loggers": False,
-    "formatters": {
-        "json": {"()": "catalog.log_formatters.JSONFormatter"},
-    },
-    "handlers": {
-        "console": {
-            "class": "logging.StreamHandler",
-            "formatter": "json",
-        },
-    },
-    "root": {
-        "handlers": ["console"],
-        "level": os.environ.get("LOG_LEVEL", "INFO").upper(),
-    },
-}
+# Logging (claim I180). Where logs go and how they look come from the
+# environment, so each deployment chooses in its .env (see .env.example and
+# biketransit/logging_config.py):
+#   LOG_HANDLERS=console        console (default), file, or console,file
+#   LOG_FILE=logs/app.log       used when "file" is on; relative to webapp_files/
+#   LOG_FORMAT=json             json (default) or text (plain lines for local dev)
+#   LOG_LEVEL=INFO              DEBUG shows more detail
+LOGGING = build_logging(
+    handlers=env.list("LOG_HANDLERS", default=["console"]),
+    log_file=os.environ.get("LOG_FILE", "logs/app.log"),
+    fmt=os.environ.get("LOG_FORMAT", "json"),
+    level=os.environ.get("LOG_LEVEL", "INFO"),
+    base_dir=BASE_DIR,
+)
 
-# Where to send riders after logging in or out (URL names, see catalog/urls.py)
-LOGIN_REDIRECT_URL = "index"
-LOGOUT_REDIRECT_URL = "index"
+# Where to send riders after logging in or out: the landing page at / (the
+# old /home/ page is no longer used; URL names, see biketransit/urls.py)
+LOGIN_REDIRECT_URL = "landing"
+LOGOUT_REDIRECT_URL = "landing"
 
 
 # Email
