@@ -6,7 +6,7 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth import login, logout
 from django.db import DatabaseError, connection
-from django.db.models import Prefetch, Q
+from django.db.models import Avg, Prefetch, Q
 from django.http import JsonResponse
 from django.shortcuts import render, get_object_or_404, redirect
 from django.views import generic
@@ -15,6 +15,7 @@ from django.db import transaction
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
 from django.utils import timezone
+from decimal import Decimal, ROUND_HALF_UP
 
 # Messages shown to the rider are translated (claim I170).
 from django.utils.translation import gettext, ngettext
@@ -343,6 +344,7 @@ def feedback_form(request, pk):
             feedback.user = request.user
             feedback.route = route
             feedback.save()
+            _refresh_route_comfortability(route)
             log_action(
                 request,
                 "feedback_submitted",
@@ -363,6 +365,29 @@ def feedback_form(request, pk):
         "feedback_form.html",
         {"route": route, "form": form, "show_thanks": show_thanks},
     )
+
+
+def _refresh_route_comfortability(route):
+    average = RouteFeedback.objects.filter(route_id=route.pk).aggregate(
+        average=Avg("comfort_rating")
+    )["average"]
+
+    # Default to 3 if there are no feedback entries.
+    if average is None:
+        if route.comfortability != 3:
+            route.comfortability = 3
+            route.save(update_fields=["comfortability"])
+        return
+
+    rounded_average = int(
+        Decimal(str(average)).quantize(
+            Decimal("1"), rounding=ROUND_HALF_UP
+        )
+    )
+
+    if route.comfortability != rounded_average:
+        route.comfortability = rounded_average
+        route.save(update_fields=["comfortability"])
 
 
 def post_ride_feedback_prompt(request, pk):
@@ -621,6 +646,7 @@ def profile_feedback_edit(request, pk):
         form = RouteFeedbackForm(request.POST, instance=feedback)
         if form.is_valid():
             feedback = form.save()
+            _refresh_route_comfortability(feedback.route)
             log_action(
                 request,
                 "feedback_edited",
@@ -656,6 +682,7 @@ def profile_feedback_delete(request, pk):
     if request.method == "POST":
         route, feedback_id = feedback.route, feedback.pk
         feedback.delete()
+        _refresh_route_comfortability(route)
         log_action(
             request,
             "feedback_deleted",
